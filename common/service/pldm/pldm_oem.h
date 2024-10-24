@@ -50,6 +50,7 @@ enum cmd_type {
 	CRASH_DUMP = 0x06,
 	BOOT_ORDER = 0x07,
 	VW_POST_COMPLETED = 0x08,
+	VW_GPIO = 0x09,
 };
 
 enum POWER_CONTROL_OPTION {
