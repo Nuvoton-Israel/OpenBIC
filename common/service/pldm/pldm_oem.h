@@ -37,6 +37,8 @@ extern "C" {
 #define PLDM_OEM_READ_FILE_IO 0x03
 #define PLDM_OEM_SENSOR_POLLING_CMD 0x04
 #define PLDM_OEM_WF_READ_SPD_CHUNK 0x05
+#define PLDM_OEM_GET_RTC 0xc
+#define PLDM_OEM_SET_RTC 0xd
 
 #define POWER_CONTROL_LEN 0x01
 
@@ -278,7 +280,6 @@ struct pldm_addsel_data {
 	uint8_t event_data_3;
 } __attribute__((packed));
 
-<<<<<<< HEAD
 struct _sensor_polling_cmd_req {
 	uint8_t iana[IANA_LEN];
 	uint8_t set_value;
@@ -288,7 +289,8 @@ struct _sensor_polling_cmd_resp {
 	uint8_t completion_code;
 	uint8_t iana[IANA_LEN];
 	uint8_t set_value;
-=======
+} __attribute__((packed));
+
 struct pldm_oem_meta_write_file_req {
         uint8_t file_handle;
         uint32_t length;
@@ -302,7 +304,37 @@ struct pldm_oem_meta_write_file_resp {
         uint8_t tagLenH;
         uint8_t lenL;
         uint8_t data[];
->>>>>>> a01ce012 (scm-mn: npcm: add espi flash over pldm over mctp)
+} __attribute__((packed));
+
+struct _get_rtc_req {
+	uint8_t iana[IANA_LEN];
+} __attribute__((packed));
+
+struct _get_rtc_resp {
+	uint8_t completion_code;
+	uint8_t iana[IANA_LEN];
+	uint8_t length;
+	uint8_t sec;
+	uint8_t min;
+	uint8_t hour;
+	uint8_t mday;
+	uint8_t mon;
+	uint16_t year;
+} __attribute__((packed));
+
+struct _set_rtc_req {
+	uint8_t iana[IANA_LEN];
+	uint8_t sec;
+	uint8_t min;
+	uint8_t hour;
+	uint8_t mday;
+	uint8_t mon;
+	uint16_t year;
+} __attribute__((packed));
+
+struct _set_rtc_resp {
+	uint8_t completion_code;
+	uint8_t iana[IANA_LEN];
 } __attribute__((packed));
 
 uint8_t check_iana(const uint8_t *iana);
