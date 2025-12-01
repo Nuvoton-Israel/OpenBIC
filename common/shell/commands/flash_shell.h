@@ -22,6 +22,9 @@
 // #include <zephyr/drivers/flash/spi_nor.h>
 #include <zephyr/drivers/flash.h>
 
+/* SPI NOR driver function declarations */
+int spi_nor_re_init(const struct device *dev);
+
 #define SPI_DEVICE_PREFIX "spi"
 #define MAX_SFDP_BUFF_SIZE 256
 

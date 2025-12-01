@@ -18,9 +18,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <zephyr/drivers/spi_nor.h>
 #include <zephyr/drivers/flash.h>
-#include <zephyr/drivers/spi_nor.h>
 #include "sensor.h"
 #include "plat_def.h"
 #ifdef ENABLE_PLDM_SENSOR
@@ -29,6 +27,9 @@
 #include "pldm.h"
 #include "pdr.h"
 #include "hal_gpio.h"
+
+/* SPI NOR driver function declaration */
+int spi_nor_re_init(const struct device *dev);
 
 #ifndef PLDM_MONITOR_EVENT_QUEUE_MSG_NUM_MAX
 #define PLDM_MONITOR_EVENT_QUEUE_MSG_NUM_MAX PLDM_MONITOR_EVENT_QUEUE_MSG_NUM_MAX_DEFAULT

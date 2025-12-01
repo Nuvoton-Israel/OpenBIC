@@ -17,9 +17,9 @@
 #include "hal_i3c.h"
 
 #include <stdint.h>
+#include <zephyr/drivers/i3c.h>
 #include <zephyr/drivers/i3c/target_device.h>
 #include <zephyr/drivers/i3c/ibi.h>
-#include <zephyr/drivers/i3c/i3c_npcm.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -27,7 +27,8 @@
 #include <zephyr/logging/log.h>
 #include "libutil.h"
 
-#define DBG_I3C_DISABLE 0
+/* Disable I3C target mqueue as it's not implemented in this Zephyr version */
+#define DBG_I3C_DISABLE 1
 
 LOG_MODULE_REGISTER(hal_i3c);
 struct i3c_target_payload {
@@ -508,7 +509,7 @@ void util_init_i3c(void)
 	dev_i3c[7] = DEVICE_DT_GET(DT_NODELABEL(i3c8));
 #endif
 
-#if 1
+#if (DBG_I3C_DISABLE == 0)
 #ifdef DEV_I3CSMQ_0
 	dev_i3c_smq[0] = DEVICE_DT_GET(DT_NODELABEL(i3c1_smq));
 #endif

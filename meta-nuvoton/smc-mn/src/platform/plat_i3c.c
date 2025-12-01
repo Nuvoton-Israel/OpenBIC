@@ -18,7 +18,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include <zephyr/drivers/i3c/i3c_npcm.h>
+#include <zephyr/drivers/i3c.h>
 #include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "hal_i3c.h"

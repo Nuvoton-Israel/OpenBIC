@@ -20,7 +20,6 @@
 #include <stdio.h>
 #include "libutil.h"
 #include <zephyr/logging/log.h>
-#include <zephyr/drivers/spi_nor.h>
 
 LOG_MODULE_REGISTER(flash_shell);
 

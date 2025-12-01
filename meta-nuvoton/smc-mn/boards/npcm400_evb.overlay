@@ -166,6 +166,7 @@
 		num-of-msgs = <8>;
 		mandatory-data-byte = <0xae>;
 		label = "I3C_SMQ_5";
+		status = "disabled";
 	};
 
 #if 0
