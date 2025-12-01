@@ -17,7 +17,7 @@
 #ifndef INFO_SHELL_H
 #define INFO_SHELL_H
 
-#include <shell/shell.h>
+#include <zephyr/shell/shell.h>
 
 int cmd_info_print(const struct shell *shell, size_t argc, char **argv);
 

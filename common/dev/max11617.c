@@ -20,7 +20,7 @@
 #include "hal_i2c.h"
 #include "pmbus.h"
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(max11617);
 
@@ -31,7 +31,7 @@ LOG_MODULE_REGISTER(max11617);
 #define MAX1363_SCAN_MASK 0x60
 #define MAX1363_SE_DE_MASK 0x01
 
-#define MAX11617_VREF 2.048 // unit: volt(V)
+#define MAX11617_VREF 2.048f // unit: volt(V)
 
 #define DIFFERENTIAL_MODE 0x01
 

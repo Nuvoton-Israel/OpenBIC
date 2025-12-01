@@ -1,9 +1,9 @@
 #include "mctp.h"
-#include <usb/class/usb_mctp.h>
-#include <logging/log.h>
+// #include <zephyr/usb/class/usb_mctp.h>
+#include <zephyr/logging/log.h>
 #include <stdlib.h>
-#include <zephyr.h>
-#include <shell/shell.h>
+
+#include <zephyr/shell/shell.h>
 #include "libutil.h"
 #include "plat_def.h"
 #include "plat_mctp.h"

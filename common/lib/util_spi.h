@@ -17,10 +17,11 @@
 #ifndef UTIL_SPI_H
 #define UTIL_SPI_H
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <stdbool.h>
 #include <stdint.h>
-#include <drivers/spi_nor.h>
+// #include <zephyr/drivers/flash/spi.h>
+#include <zephyr/drivers/flash.h>
 
 #define NUM_SPI_DEV 3
 #define SECTOR_SZ_64K 0x10000

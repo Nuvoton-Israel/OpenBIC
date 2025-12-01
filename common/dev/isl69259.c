@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "sensor.h"
 #include "hal_i2c.h"
 #include "pmbus.h"
@@ -51,7 +51,7 @@ LOG_MODULE_REGISTER(isl69259);
 #define VR_RAA_REG_GEN2_REMAIN_WR 0xC2
 #define VR_RAA_REG_GEN2_PROG_STATUS 0x07
 
-#define ISL69259_READ_VOUT_RESOLUTION 0.001
+#define ISL69259_READ_VOUT_RESOLUTION 0.001f
 
 #define ISL69260_VOUT_MAX_REG 0x24
 #define ISL69260_VOUT_MIN_REG 0x2B

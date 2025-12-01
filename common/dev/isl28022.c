@@ -19,7 +19,7 @@
 #include "sensor.h"
 #include "hal_i2c.h"
 #include "isl28022.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(dev_isl28022);
 
@@ -135,7 +135,7 @@ uint8_t isl28022_init(sensor_cfg *cfg)
 		adc_res = 32768;
 	}
 	init_arg->current_LSB = (float)v_shunt_fs / (init_arg->r_shunt * adc_res);
-	calibration = (40.96 / (init_arg->current_LSB * init_arg->r_shunt));
+	calibration = (40.96f / (init_arg->current_LSB * init_arg->r_shunt));
 	calibration = calibration & 0xFFFE; /* 16 bits, bit[0] is fix to 0 */
 
 	msg.tx_len = 3;

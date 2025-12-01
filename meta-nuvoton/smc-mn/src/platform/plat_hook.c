@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "power_status.h"
 #include "hal_gpio.h"
 #include "plat_hook.h"

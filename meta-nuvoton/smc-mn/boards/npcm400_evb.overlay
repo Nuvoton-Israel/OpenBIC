@@ -15,7 +15,7 @@
 	//ext-loopback;
 };
 
-&twd0 {
+&twd {
        status = "okay";
 };
 
@@ -82,9 +82,11 @@
 };
 
 /* disable peci0, pin use by i3c */
+#if 0
 &peci0 {
 	status = "disabled";
 };
+#endif
 
 #if 0
 /* Use for I3C_5 controller */
@@ -95,7 +97,7 @@
 };
 #endif
 
-#if 1
+#if 0
 &i3c5 {
 	bcr = <0x66>;
 	dcr = <0xCC>;
@@ -171,6 +173,7 @@
 };
 #endif
 
+#if 0
 &spi_spim0_cs0 {
 	status = "okay";
 };
@@ -186,8 +189,12 @@
 &espi0 {
 	status = "okay";
 };
+<<<<<<< HEAD:meta-nuvoton/smc-mn/boards/npcm400f_evb.overlay
 
 
 &peci0 {
 	status = "disabled";
 };
+=======
+#endif
+>>>>>>> 30808183 (Adapt code for Zephyr RTOS compatibility):meta-nuvoton/smc-mn/boards/npcm400_evb.overlay

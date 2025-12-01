@@ -34,8 +34,8 @@
 #endif
 #include "timer.h"
 #include "usb.h"
-#include <logging/log.h>
-#include <logging/log_ctrl.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/logging/log_ctrl.h>
 
 __weak void pal_pre_init()
 {
@@ -57,7 +57,7 @@ __weak void pal_set_sys_status()
 	return;
 }
 
-void main(void)
+__weak int main(void)
 {
 	printf("Hello, welcome to %s %s %x%x.%x.%x\n", PLATFORM_NAME, PROJECT_NAME, BIC_FW_YEAR_MSB,
 	       BIC_FW_YEAR_LSB, BIC_FW_WEEK, BIC_FW_VER);
@@ -74,12 +74,14 @@ void main(void)
 #ifdef ENABLE_PLDM
 	pldm_smbios_init_structures();
 #endif
-	FRU_init();
-	ipmi_init();
+	// FRU_init();
+	// ipmi_init();
 #ifdef CONFIG_USB
 	usb_dev_init();
 #endif
 	pal_device_init();
 	pal_set_sys_status();
 	pal_post_init();
+
+	return 0;
 }

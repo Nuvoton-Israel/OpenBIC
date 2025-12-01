@@ -19,7 +19,7 @@
 #include <string.h>
 #include "sensor.h"
 #include "hal_i2c.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(dev_ltc4282);
 
@@ -211,20 +211,20 @@ uint8_t ltc4282_read(sensor_cfg *cfg, int *reading)
 	// Refer to LTC4282 datasheet page 23.
 	switch (cfg->offset) {
 	case LTC4282_VSENSE_OFFSET:
-		val = (((msg.data[0] << 8) | msg.data[1]) * 0.04 / 65535 / rsense_mohm);
+		val = (((msg.data[0] << 8) | msg.data[1]) * 0.04 / 65535 / (double)rsense_mohm);
 		break;
 	case LTC4282_POWER_OFFSET:
-		val = (((msg.data[0] << 8) | msg.data[1]) * full_scale_output_voltage * 0.04 *
-		       65536 / 65535 / 65535 / rsense_mohm);
+		val = (((msg.data[0] << 8) | msg.data[1]) * (double)full_scale_output_voltage * (double)0.04 *
+		       65536 / 65535 / 65535 / (double)rsense_mohm);
 		break;
 	case LTC4282_VSOURCE_OFFSET:
-		val = (((msg.data[0] << 8) | msg.data[1]) * full_scale_output_voltage / 65535);
+		val = (((msg.data[0] << 8) | msg.data[1]) * (double)full_scale_output_voltage / 65535);
 		break;
 	case LTC4282_ENERGY_OFFSET:
 		if (ltc4282_read_ein(&msg, &val, retry) < 0) {
 			return SENSOR_FAIL_TO_ACCESS;
 		}
-		val = (val * 16.64 * 0.04 * 256 / 65535 / 65535 / rsense_mohm);
+		val = (val * 16.64 * 0.04 * 256 / 65535 / 65535 / (double)rsense_mohm);
 		break;
 	default:
 		LOG_ERR("Invalid sensor 0x%x offset 0x%x", cfg->num, cfg->offset);

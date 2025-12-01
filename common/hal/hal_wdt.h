@@ -19,13 +19,13 @@
 
 #if defined(CONFIG_WDT_ASPEED)
 #define WDT_DEVICE_NAME "wdt2"
-#elif (CONFIG_WDT_NPCM4XX)
-#define WDT_DEVICE_NAME "TWD_0"
+#elif defined(CONFIG_WDT_NPCM)
+#define WDT_DEVICE_NAME twd
 #else /* defined(CONFIG_WDT_ASPEED) */
 #endif /* defined(CONFIG_WDT_ASPEED) */
 
-#define WDT_TIMEOUT (15 * 1000) // 15s
-#define WDT_FEED_DELAY_MS (10 * 1000) // 10s
+#define WDT_TIMEOUT (8 * 1000) // 8s
+#define WDT_FEED_DELAY_MS (6 * 1000) // 10s
 
 #define WDT_THREAD_STACK_SIZE 256
 

@@ -17,7 +17,7 @@
 #include "gpio_shell.h"
 #include "hal_gpio.h"
 #include "plat_gpio.h"
-#include <drivers/gpio.h>
+#include <zephyr/drivers/gpio.h>
 #include <stdio.h>
 
 /*
@@ -115,7 +115,7 @@ static int gpio_access_cfg(const struct shell *shell, int gpio_idx, enum GPIO_AC
 		if (val == 0 || val == 1) {
 			shell_print(shell, "[%-3d] %-35s: %-3s | %-6s(%s) | %d(%d)", gpio_idx,
 				    gpio_name[gpio_idx], pin_prop, pin_dir, pin_dir_reg, val,
-				    GET_BIT_VAL(g_val, gpio_idx % GPIO_GROUP_SIZE));
+					(int)GET_BIT_VAL(g_val, gpio_idx % GPIO_GROUP_SIZE));
 		} else {
 			shell_print(shell, "[%-3d] %-35s: %-3s | %-6s(%s) | %s", gpio_idx,
 				    gpio_name[gpio_idx], pin_prop, pin_dir, pin_dir_reg, "resv");
@@ -244,7 +244,7 @@ void cmd_gpio_cfg_list_group(const struct shell *shell, size_t argc, char **argv
 			shell_print(shell, "[%-3d][%s %-3d] %-35s: %2s | %-6s(%s) | %d(%d)",
 				    g_idx * 32 + index, dev->name, index,
 				    gpio_get_name(dev->name, index), pin_prop, pin_dir, pin_dir_reg,
-				    rc, GET_BIT_VAL(g_val, index));
+					rc, (int)GET_BIT_VAL(g_val, index));
 		} else {
 			shell_error(shell, "[%-3d][%s %-3d] %-35s: %2s | %-6s | err[%d]",
 				    g_idx * 32 + index, dev->name, index,
@@ -347,7 +347,7 @@ void cmd_gpio_muti_fn_ctl_list(const struct shell *shell, size_t argc, char **ar
 	for (int lst_idx = 0; lst_idx < GPIO_MULTI_FUNC_CFG_SIZE; lst_idx++) {
 #if defined(CONFIG_GPIO_ASPEED)
 		uint32_t cur_status = sys_read32(GPIO_MULTI_FUNC_PIN_CTL_REG_ACCESS[lst_idx]);
-#elif (CONFIG_GPIO_NPCM4XX)
+#elif (CONFIG_GPIO_NPCM)
 		//combine 4byte to 1word
 		uint32_t cur_status =
 			(uint32_t)sys_read8(GPIO_MULTI_FUNC_PIN_CTL_REG_ACCESS[lst_idx]) |

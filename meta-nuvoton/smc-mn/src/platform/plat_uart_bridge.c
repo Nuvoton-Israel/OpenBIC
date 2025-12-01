@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include <kernel.h>
-#include <device.h>
-#include <drivers/uart.h>
-#include <sys/ring_buffer.h>
-#include <usb/usb_device.h>
+#include <zephyr/kernel.h>
+#include <zephyr/device.h>
+#include <zephyr/drivers/uart.h>
+#include <zephyr/sys/ring_buffer.h>
+#include <zephyr/usb/usb_device.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -21,7 +21,7 @@ struct path_info {
 
 void plat_uart_bridge_init(void);
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(uart_bridge, LOG_LEVEL_INF);
 
 #define RING_BUF_SIZE 64
@@ -92,10 +92,10 @@ void plat_uart_bridge_init(void)
 		k_sleep(K_MSEC(100));
 	}
 
-	front_uart.rx_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_legacy_console));
+	front_uart.rx_dev = DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
 	end_uart.rx_dev =  acm_dev;
 	front_uart.tx_dev = acm_dev;
-	end_uart.tx_dev =  DEVICE_DT_GET(DT_CHOSEN(zephyr_legacy_console));
+	end_uart.tx_dev =  DEVICE_DT_GET(DT_CHOSEN(zephyr_console));
 
 
 	LOG_INF("Front Console Device: %p\n", front_uart.name);

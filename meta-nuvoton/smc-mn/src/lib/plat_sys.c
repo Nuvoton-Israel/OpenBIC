@@ -18,32 +18,35 @@
 #include <soc.h>
 #include "hal_wdt.h"
 #include "util_sys.h"
-#include <drivers/watchdog.h>
+#include <zephyr/drivers/watchdog.h>
 
 /* give a chance since we may need upgrade fw before reboot system */
 #define REBOOT_WDT_TIMEOUT (30 * 1000) /* 30s */
 
 uint8_t pal_get_reset_reason(void)
 {
-	enum npcm4xx_reset_reason reset_reason;
+	// enum npcm4xx_reset_reason reset_reason;
 	uint8_t reason_value = RESET_REASON_INVALID;
 
-	reset_reason = npcm4xx_get_reset_reason();
+	// reset_reason = npcm4xx_get_reset_reason();
 
-	switch(reset_reason) {
-		case NPCM4XX_RESET_REASON_VCC_POWERUP:
-			reason_value = RESET_REASON_POWERUP;
-			break;
-		case NPCM4XX_RESET_REASON_WDT_RST:
-			reason_value = RESET_REASON_WATCHDOG;
-			break;
-		case NPCM4XX_RESET_REASON_DEBUGGER_RST:
-			reason_value = RESET_REASON_SWRST;
-			break;
-		default:
-			reason_value = RESET_REASON_INVALID;
-			break;
-	}
+	// switch(reset_reason) {
+	// 	case NPCM_RESET_REASON_VCC_POWERUP:
+	// 		reason_value = RESET_REASON_POWERUP;
+	// 		break;
+	// 	case NPCM_RESET_REASON_WDT_RST:
+	// 		reason_value = RESET_REASON_WATCHDOG;
+	// 		break;
+	// 	case NPCM_RESET_REASON_DEBUGGER_RST:
+	// 		reason_value = RESET_REASON_SWRST;
+	// 		break;
+	// 	default:
+	// 		reason_value = RESET_REASON_INVALID;
+	// 		break;
+	// }
+
+	/* TODO: force wdt now, fix later */
+	reason_value = RESET_REASON_WATCHDOG;
 
 	return reason_value;
 }
@@ -55,7 +58,7 @@ static void pal_wdt_reset(void)
 	struct wdt_timeout_cfg wdt_config;
 	int ret = 0;
 
-	wdt_dev = device_get_binding(WDT_DEVICE_NAME);
+	wdt_dev = DEVICE_DT_GET(DT_NODELABEL(WDT_DEVICE_NAME));
 	if (wdt_dev) {
 		/* disable wdt handler thread feed */
 		set_wdt_continue_feed(0);

@@ -14,20 +14,20 @@
  * limitations under the License.
  */
 
-#include <kernel.h>
-#include <drivers/espi.h>
-#include <drivers/espi_npcm4xx.h>
-#include <drivers/flash.h>
-#include <logging/log.h>
+#include <zephyr/kernel.h>
+#include <zephyr/drivers/espi.h>
+#include <zephyr/drivers/flash.h>
+#include <zephyr/logging/log.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/byteorder.h>
+#include <zephyr/sys/byteorder.h>
 #include "libutil.h"
 
 #include "util_sys.h"
 #include "pldm_oem.h"
 #include "plat_mctp.h"
 
+#if 0
 LOG_MODULE_REGISTER(hal_edaf_npcm);
 #define safs_isr_STACK_SIZE 2048
 #define MAX_FLASH_ADDR 0x4000000
@@ -301,3 +301,4 @@ bool edaf_npcm_init(void)
 
 	return true;
 }
+	#endif

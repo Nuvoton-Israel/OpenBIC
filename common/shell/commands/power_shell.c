@@ -19,7 +19,7 @@
 #include "util_sys.h"
 #include "hal_gpio.h"
 #include <stdio.h>
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <string.h>
 
 static struct device_arr device_info[MAX_DEVICE_COUNT] = {
@@ -59,7 +59,7 @@ void cmd_power_status(const struct shell *shell, size_t argc, char **argv)
 	for (int i = 0; i < MAX_DEVICE_COUNT; i++) {
 		shell_print(shell, "[%s]", device_info[i].name);
 		if (device_info[i].enable == DISABLE) {
-			shell_print(shell, "* status: not supported", device_info[i].name);
+			shell_print(shell, "* status: not supported");
 			continue;
 		}
 		switch (i) {

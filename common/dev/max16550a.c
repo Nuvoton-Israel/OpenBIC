@@ -20,7 +20,7 @@
 #include "hal_i2c.h"
 #include "pmbus.h"
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(max16550a);
 
@@ -70,7 +70,7 @@ uint8_t max16550a_read(sensor_cfg *cfg, int *reading)
 		break;
 	case PMBUS_READ_IOUT:
 		// m = +3.824 * Rload, b = -4300, R = -3
-		val = (float)(((msg.data[1] << 8) | msg.data[0]) * 1000 + 4300) / (3.824 * r_load);
+		val = (float)(((msg.data[1] << 8) | msg.data[0]) * 1000 + 4300) / (3.824f * r_load);
 		break;
 	case PMBUS_READ_TEMPERATURE_1:
 		// m = +199, b = +7046, R = -2
@@ -78,7 +78,7 @@ uint8_t max16550a_read(sensor_cfg *cfg, int *reading)
 		break;
 	case PMBUS_READ_PIN:
 		// m = +0.895 * Rload, b = -9100, R = -2
-		val = (float)(((msg.data[1] << 8) | msg.data[0]) * 100 + 9100) / (0.895 * r_load);
+		val = (float)(((msg.data[1] << 8) | msg.data[0]) * 100 + 9100) / (0.895f * r_load);
 		break;
 	default:
 		LOG_ERR("Not support sensor number 0x%x  offset: 0x%x", cfg->num, offset);

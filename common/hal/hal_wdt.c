@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-#include <zephyr.h>
-#include <device.h>
+#include <stdint.h>
+#include <zephyr/kernel.h>
+#include <zephyr/device.h>
 #include <stdio.h>
-#include <drivers/watchdog.h>
+#include <zephyr/drivers/watchdog.h>
 #include "hal_wdt.h"
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(hal_wdt);
 
@@ -50,9 +51,9 @@ void wdt_init()
 	int ret = 0;
 	struct wdt_timeout_cfg wdt_config;
 
-	wdt_dev = device_get_binding(WDT_DEVICE_NAME);
-	if (!wdt_dev) {
-		LOG_ERR("Cannot find %s device.", WDT_DEVICE_NAME);
+	wdt_dev = DEVICE_DT_GET(DT_NODELABEL(WDT_DEVICE_NAME));
+	if (!device_is_ready(wdt_dev)) {
+		LOG_ERR("Watchdog device wdt is not ready");
 		return;
 	}
 
@@ -63,14 +64,14 @@ void wdt_init()
 	// Install new timeout: This function must be used before wdt_setup().
 	ret = wdt_install_timeout(wdt_dev, &wdt_config);
 	if (ret != 0) {
-		LOG_ERR("fail to install %s timeout", WDT_DEVICE_NAME);
+		LOG_ERR("fail to install wdt timeout");
 		return;
 	}
 
 	//This function is used for configuring global watchdog settings that affect all timeouts.
-	ret = wdt_setup(wdt_dev, WDT_FLAG_RESET_CPU_CORE);
+	ret = wdt_setup(wdt_dev, WDT_OPT_PAUSE_HALTED_BY_DBG);
 	if (ret != 0) {
-		LOG_ERR("fail to setup %s", WDT_DEVICE_NAME);
+		LOG_ERR("fail to setup wdt");
 		return;
 	}
 

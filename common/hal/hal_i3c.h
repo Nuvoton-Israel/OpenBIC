@@ -17,70 +17,70 @@
 #ifndef HAL_I3C_H
 #define HAL_I3C_H
 
-#include <zephyr.h>
-#include <drivers/i3c/i3c.h>
+#include <zephyr/kernel.h>
+#include <zephyr/drivers/i3c.h>
 
-#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c0), okay)
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c1), okay)
 #define DEV_I3C_0
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c1), okay)
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c2), okay)
 #define DEV_I3C_1
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c2), okay)
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c3), okay)
 #define DEV_I3C_2
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c3), okay)
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c4), okay)
 #define DEV_I3C_3
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c4), okay)
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c5), okay)
 #define DEV_I3C_4
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c5), okay)
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c6), okay)
 #define DEV_I3C_5
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c6), okay)
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c7), okay)
 #define DEV_I3C_6
 #endif
 
-#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c7), okay)
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(i3c8), okay)
 #define DEV_I3C_7
 #endif
 
-#if DT_NODE_EXISTS(DT_NODELABEL(i3c0_smq))
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c1_smq))
 #define DEV_I3CSMQ_0
 #endif
 
-#if DT_NODE_EXISTS(DT_NODELABEL(i3c1_smq))
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c2_smq))
 #define DEV_I3CSMQ_1
 #endif
 
-#if DT_NODE_EXISTS(DT_NODELABEL(i3c2_smq))
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c3_smq))
 #define DEV_I3CSMQ_2
 #endif
 
-#if DT_NODE_EXISTS(DT_NODELABEL(i3c3_smq))
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c4_smq))
 #define DEV_I3CSMQ_3
 #endif
 
-#if DT_NODE_EXISTS(DT_NODELABEL(i3c4_smq))
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c5_smq))
 #define DEV_I3CSMQ_4
 #endif
 
-#if DT_NODE_EXISTS(DT_NODELABEL(i3c5_smq))
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c6_smq))
 #define DEV_I3CSMQ_5
 #endif
 
-#if DT_NODE_EXISTS(DT_NODELABEL(i3c6_smq))
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c7_smq))
 #define DEV_I3CSMQ_6
 #endif
 
-#if DT_NODE_EXISTS(DT_NODELABEL(i3c7_smq))
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c8_smq))
 #define DEV_I3CSMQ_7
 #endif
 
@@ -126,7 +126,7 @@ int i3c_slave_mqueue_write(const struct device *dev, uint8_t *src, int size);
 
 __weak int i3c_attach(I3C_MSG *msg);
 __weak int i3c_detach(I3C_MSG *msg);
-int i3c_transfer(I3C_MSG *msg);
+int bic_i3c_transfer(I3C_MSG *msg);
 int i3c_brocast_ccc(I3C_MSG *msg, uint8_t ccc_id, uint8_t ccc_addr);
 int i3c_spd_reg_read(I3C_MSG *msg, bool is_nvm);
 int i3c_set_pid(I3C_MSG *msg, uint16_t slot_pid);

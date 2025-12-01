@@ -14,10 +14,10 @@
  * limitations under the License.
  */
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <stdio.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "hal_gpio.h"
 #include "util_sys.h"
 
@@ -28,7 +28,7 @@ LOG_MODULE_REGISTER(hal_gpio);
 #if defined(CONFIG_GPIO_ASPEED)
 #define SYS_READ(x) sys_read32(x)
 #define SYS_WRITE(x, y) sys_write32(x, y)
-#elif (CONFIG_GPIO_NPCM4XX)
+#elif (CONFIG_GPIO_NPCM)
 #define SYS_READ(x) sys_read8(x)
 #define SYS_WRITE(x, y) sys_write8(x, y)
 #else /* defined(CONFIG_GPIO_ASPEED) */
@@ -60,7 +60,7 @@ uint32_t GPIO_GROUP_REG_ACCESS[GPIO_GROUP_NUM] = {
 	REG_GPIO_BASE + 0x78, /* GPIO_M/N/O/P Data Value Register */
 	REG_GPIO_BASE + 0x80, /* GPIO_Q/R/S/T Data Value Register */
 	REG_GPIO_BASE + 0x88, /* GPIO_U Data Value Register */
-#elif (CONFIG_GPIO_NPCM4XX)
+#elif (CONFIG_GPIO_NPCM)
 	REG_GPIO_BASE, /* GPIO_0 Register */
 	REG_GPIO_BASE + 0x2000, /* GPIO_1 Register */
 	REG_GPIO_BASE + 0x4000, /* GPIO_2 Register */
@@ -101,7 +101,7 @@ uint32_t GPIO_MULTI_FUNC_PIN_CTL_REG_ACCESS[] = {
 	REG_SCU + 0x4D8, /* Multi-function pin ctl #19 */
 	REG_SCU + 0x510, /* Hardware Strap2 Register */
 	REG_SCU + 0x51C, /* Hardware Strap2 Clear Register */
-#elif (CONFIG_GPIO_NPCM4XX)
+#elif (CONFIG_GPIO_NPCM)
 	/*               LOW                      HIGH */
 	REG_DEVALTX, /* DEVCNT STRPST RSTCTL DEV_CTL2 */
 	REG_DEVALTX + 0x4, /* DEV_CTL3 RESERVED DEV_CTL4 RESERVED */
@@ -309,8 +309,66 @@ void gpio_index_to_num(void)
 
 void init_gpio_dev(void)
 {
-	for (int i = 0; i < GPIO_GROUP_NUM; i++)
-		dev_gpio[i] = device_get_binding(gpio_dev_str[i]);
+#define GPIO_DEV_INIT(gpio_name, num)                                                             \
+    do {                                                                                          \
+        dev_gpio[num] = DEVICE_DT_GET(DT_NODELABEL(gpio_name));                                   \
+        if (!device_is_ready(dev_gpio[num])) {                                                    \
+            LOG_ERR("%s device is not ready", #gpio_name);                                        \
+            return;                                                                               \
+        }                                                                                         \
+    } while (0)
+
+    /* Initialize numeric GPIO devices (0-f) */
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio0), okay)
+    GPIO_DEV_INIT(gpio0, 0);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio1), okay)
+    GPIO_DEV_INIT(gpio1, 1);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio2), okay)
+    GPIO_DEV_INIT(gpio2, 2);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio3), okay)
+    GPIO_DEV_INIT(gpio3, 3);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio4), okay)
+    GPIO_DEV_INIT(gpio4, 4);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio5), okay)
+    GPIO_DEV_INIT(gpio5, 5);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio6), okay)
+    GPIO_DEV_INIT(gpio6, 6);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio7), okay)
+    GPIO_DEV_INIT(gpio7, 7);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio8), okay)
+    GPIO_DEV_INIT(gpio8, 8);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpio9), okay)
+    GPIO_DEV_INIT(gpio9, 9);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpioa), okay)
+    GPIO_DEV_INIT(gpioa, 10);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpiob), okay)
+    GPIO_DEV_INIT(gpiob, 11);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpioc), okay)
+    GPIO_DEV_INIT(gpioc, 12);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpiod), okay)
+    GPIO_DEV_INIT(gpiod, 13);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpioe), okay)
+    GPIO_DEV_INIT(gpioe, 14);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(gpiof), okay)
+    GPIO_DEV_INIT(gpiof, 15);
+#endif
+
+#undef GPIO_DEV_INIT
 }
 
 void scu_init(SCU_CFG cfg[], size_t size)

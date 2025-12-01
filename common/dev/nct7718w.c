@@ -16,7 +16,7 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "sensor.h"
 #include "hal_i2c.h"
 
@@ -64,7 +64,7 @@ uint8_t nct7718w_read(sensor_cfg *cfg, int *reading)
 			return SENSOR_FAIL_TO_ACCESS;
 		}
 
-		read_out += 0.125 * (msg.data[0] >> 5);
+		read_out += 0.125f * (msg.data[0] >> 5);
 		break;
 
 	default:

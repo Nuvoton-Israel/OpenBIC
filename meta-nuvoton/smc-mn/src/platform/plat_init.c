@@ -29,15 +29,15 @@
 #include "plat_i3c.h"
 #include "plat_kcs.h"
 #include "snoop_npcm.h"
-#include <logging/log.h>
-#include <drivers/uart.h>
-#include <usb/usb_device.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/drivers/uart.h>
+#include <zephyr/usb/usb_device.h>
 
 extern void plat_uart_bridge_init(void);
 extern void edaf_npcm_init(void);
 
 #define LOG_LEVEL CONFIG_USB_DEVICE_LOG_LEVEL
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(palt_init);
 
 void pal_pre_init()
@@ -46,16 +46,16 @@ void pal_pre_init()
 	init_platform_config();
 
 	/* init i2c target */
-	for (int index = 0; index < MAX_TARGET_NUM; index++) {
-		if (I2C_TARGET_ENABLE_TABLE[index])
-			i2c_target_control(
-				index, (struct _i2c_target_config *)&I2C_TARGET_CONFIG_TABLE[index],
-				1);
-	}
+	// for (int index = 0; index < MAX_TARGET_NUM; index++) {
+	// 	if (I2C_TARGET_ENABLE_TABLE[index])
+	// 		i2c_target_control(
+	// 			index, (struct _i2c_target_config *)&I2C_TARGET_CONFIG_TABLE[index],
+	// 			1);
+	// }
 
-	if (!pal_load_vw_gpio_config()) {
-		printk("failed to initialize vw gpio\n");
-	}
+	// if (!pal_load_vw_gpio_config()) {
+	// 	printk("failed to initialize vw gpio\n");
+	// }
 
 #if 0
 	/* Since i3c hub only support 1.0v ~ 1.8v, default use I3C_BUS_CONTROLLER_TO_HUB i3c bus */

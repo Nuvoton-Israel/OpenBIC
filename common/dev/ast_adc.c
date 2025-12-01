@@ -18,9 +18,9 @@
 #include "sensor.h"
 #include "plat_gpio.h"
 #include "plat_def.h"
-#include <zephyr.h>
-#include <drivers/adc.h>
-#include <logging/log.h>
+#include <zephyr/kernel.h>
+#include <zephyr/drivers/adc.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(dev_ast_adc);
 

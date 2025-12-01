@@ -18,9 +18,9 @@
 #define FLASH_SHELL_H
 
 #include <stdlib.h>
-#include <shell/shell.h>
-#include <drivers/spi_nor.h>
-#include <drivers/flash.h>
+#include <zephyr/shell/shell.h>
+// #include <zephyr/drivers/flash/spi_nor.h>
+#include <zephyr/drivers/flash.h>
 
 #define SPI_DEVICE_PREFIX "spi"
 #define MAX_SFDP_BUFF_SIZE 256

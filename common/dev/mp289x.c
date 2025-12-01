@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "mp289x.h"
 #include "sensor.h"
 #include "hal_i2c.h"
@@ -971,19 +971,19 @@ uint8_t mp289x_read(sensor_cfg *cfg, int *reading)
 	switch (cfg->offset) {
 	case PMBUS_READ_VOUT:
 		val = ((msg.data[1] << 8) | msg.data[0]) & BIT_MASK(12);
-		val *= 0.001;
+		val *= 0.001f;
 		break;
 	case PMBUS_READ_IOUT:
 		val = ((msg.data[1] << 8) | msg.data[0]) & BIT_MASK(12);
-		val = ((total_current_set == 0) ? (0.25 * val) : (0.5 * val));
+		val = ((total_current_set == 0) ? (0.25f * val) : (0.5f * val));
 		break;
 	case PMBUS_READ_TEMPERATURE_1:
 		val = ((msg.data[1] << 8) | msg.data[0]) & BIT_MASK(12);
-		val *= 0.1;
+		val *= 0.1f;
 		break;
 	case PMBUS_READ_POUT:
 		val = ((msg.data[1] << 8) | msg.data[0]) & BIT_MASK(11);
-		val = ((total_current_set == 0) ? (0.5 * val) : (1 * val));
+		val = ((total_current_set == 0) ? (0.5f * val) : (1 * val));
 		break;
 
 	default:

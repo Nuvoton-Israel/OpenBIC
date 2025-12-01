@@ -24,10 +24,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
-#include <zephyr.h>
-#include <sys/util.h>
-#include <sys/byteorder.h>
-#include <logging/log.h>
+#include <zephyr/kernel.h>
+#include <zephyr/sys/util.h>
+#include <zephyr/sys/byteorder.h>
+#include <zephyr/logging/log.h>
 #include "libutil.h"
 
 #include "sensor.h"
@@ -408,7 +408,7 @@ static uint8_t pex89000_temp(uint8_t bus, uint8_t addr, pex_dev_t dev, uint32_t 
 			if (resp == 0)
 				continue;
 
-			temp = (float)(366.812 - 0.23751 * (float)(resp & 0x7FF));
+			temp = (float)(366.812f - 0.23751f * (float)(resp & 0x7FF));
 
 			if (temp > highest_temp)
 				highest_temp = temp;

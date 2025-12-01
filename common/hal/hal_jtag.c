@@ -18,9 +18,10 @@
 #include <string.h>
 #include "hal_jtag.h"
 #include "libutil.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "plat_def.h"
 
+#if 0
 LOG_MODULE_REGISTER(hal_jtag);
 
 #ifdef CONFIG_JTAG_HW_MODE
@@ -41,7 +42,7 @@ static char *jtag_device = "JTAG1";
 void jtag_tck_cycle(uint8_t cycle)
 {
 	const struct device *dev;
-	dev = device_get_binding(jtag_device);
+	dev = DEVICE_DT_GET(DT_NODELABEL(JTAG_DEV));
 	if (!dev) {
 		LOG_ERR("JTAG device not found");
 		return;
@@ -52,7 +53,7 @@ void jtag_tck_cycle(uint8_t cycle)
 void jtag_set_tap(uint8_t data, uint8_t bitlength)
 {
 	const struct device *dev;
-	dev = device_get_binding(jtag_device);
+	dev = DEVICE_DT_GET(DT_NODELABEL(JTAG_DEV));
 	if (!dev) {
 		LOG_ERR("JTAG device not found");
 		return;
@@ -91,7 +92,7 @@ void jtag_shift_data(struct jtag_xfer *xfer)
 {
 	CHECK_NULL_ARG(xfer);
 	const struct device *dev;
-	dev = device_get_binding(jtag_device);
+	dev = DEVICE_DT_GET(DT_NODELABEL(JTAG_DEV));
 	if (!dev) {
 		LOG_ERR("JTAG device not found");
 		return;
@@ -165,3 +166,4 @@ void jtag_shift_data(struct jtag_xfer *xfer)
 	}
 #endif
 }
+#endif

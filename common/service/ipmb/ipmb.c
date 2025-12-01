@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include "cmsis_os2.h"
+#include <zephyr/portability/cmsis_os2.h>
 #include "hal_i2c.h"
 #include "ipmi.h"
 
@@ -27,11 +27,10 @@
 #include "plat_ipmb.h"
 #include "plat_i2c.h"
 #include "timer.h"
-#include <kernel.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include "plat_ipmb.h"
 
 #ifdef ENABLE_MPRO
@@ -39,7 +38,7 @@
 #endif
 
 #include "pldm.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(ipmb);
 
@@ -1253,8 +1252,8 @@ void create_ipmb_threads(uint8_t index)
 	}
 	if (i > retry) {
 		LOG_ERR("Failed to create threads,Tx(%s) Rx(%s) retry time(%d)",
-			log_strdup(IPMB_config_table[index].tx_thread_name),
-			log_strdup(IPMB_config_table[index].rx_thread_name), retry);
+			IPMB_config_table[index].tx_thread_name,
+			IPMB_config_table[index].rx_thread_name, retry);
 		return;
 	}
 

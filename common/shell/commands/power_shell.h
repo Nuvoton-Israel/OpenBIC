@@ -18,7 +18,7 @@
 #define POWER_SHELL_H
 
 #include <stdlib.h>
-#include <shell/shell.h>
+#include <zephyr/shell/shell.h>
 #include <plat_def.h>
 
 struct device_arr {

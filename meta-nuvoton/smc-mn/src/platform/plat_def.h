@@ -18,7 +18,7 @@
 #define PLAT_DEF_H
 
 //#define TEST_I3C_CONTROLLER_BIC
-//#define TEST_I3C_TARGET_BIC
+#define TEST_I3C_TARGET_BIC
 
 #define BMC_USB_PORT "CDC_ACM_0"
 #define ENABLE_MCTP_I3C

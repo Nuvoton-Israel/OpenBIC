@@ -19,18 +19,18 @@
 #include "npcm4xx_adc.h"
 #include "plat_gpio.h"
 #include "plat_def.h"
-#include <zephyr.h>
-#include <drivers/adc.h>
-#include <logging/log.h>
+
+#include <zephyr/drivers/adc.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(dev_npcm4xx_adc);
 
-enum adc_device_idx { adc0, ADC_NUM };
+enum adc_device_idx { dsadc, ADC_NUM };
 
 #define ADC_CHANNEL_COUNT 24
 #define BUFFER_SIZE 1
 
-#if DT_NODE_EXISTS(DT_NODELABEL(adc0))
+#if DT_NODE_EXISTS(DT_NODELABEL(dsadc))
 #define DEV_ADC0
 #endif
 
@@ -62,11 +62,11 @@ static int is_ready[1];
 static void init_adc_dev()
 {
 #ifdef DEV_ADC0
-	dev_adc[adc0] = device_get_binding("ADC_0");
-	if (!(device_is_ready(dev_adc[adc0])))
-		LOG_WRN("ADC[%d] device not ready!", adc0);
+	dev_adc[dsadc] = DEVICE_DT_GET(DT_NODELABEL(dsadc));
+	if (!(device_is_ready(dev_adc[dsadc])))
+		LOG_WRN("ADC[%d] device not ready!", dsadc);
 	else
-		is_ready[adc0] = 1;
+		is_ready[dsadc] = 1;
 #endif
 }
 
@@ -161,7 +161,7 @@ uint8_t npcm4xx_adc_read(sensor_cfg *cfg, int *reading)
 
 	for (i = 0; i < cfg->sample_count; i++) {
 		val = 1;
-		if (!adc_read_mv(cfg->num, adc0, cfg->port, &val))
+		if (!adc_read_mv(cfg->num, dsadc, cfg->port, &val))
 			return SENSOR_FAIL_TO_ACCESS;
 		average_val += val;
 

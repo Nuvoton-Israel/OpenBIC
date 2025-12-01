@@ -17,7 +17,7 @@
 #ifndef _PLAT_MCTP_h
 #define _PLAT_MCTP_h
 
-#include <kernel.h>
+#include <zephyr/kernel.h>
 #include "storage_handler.h"
 #include "pldm.h"
 

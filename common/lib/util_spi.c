@@ -14,22 +14,23 @@
  * limitations under the License.
  */
 
-#include <zephyr.h>
-#include <logging/log.h>
-#include <shell/shell.h>
-#include <drivers/flash.h>
-#include <device.h>
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/shell/shell.h>
+#include <zephyr/drivers/flash.h>
+#include <zephyr/drivers/spi_nor.h>
+#include <zephyr/device.h>
 #include <soc.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
-#include <sys/util.h>
-#include "cmsis_os2.h"
+#include <zephyr/sys/util.h>
+#include <zephyr/portability/cmsis_os2.h>
 #include "util_spi.h"
 #include "util_sys.h"
 #include "libutil.h"
 #include "ipmi.h"
-#include <crypto/hash.h>
+#include <zephyr/crypto/hash.h>
 #include "plat_def.h"
 
 LOG_MODULE_REGISTER(util_spi);
@@ -55,21 +56,21 @@ static struct {
 	[DEVSPI_SPI1_CS0] = { "spi1_cs0", false }, [DEVSPI_SPI1_CS1] = { "spi1_cs1", false },
 	[DEVSPI_SPI2_CS0] = { "spi2_cs0", false }, [DEVSPI_SPI2_CS1] = { "spi2_cs1", false },
 
-#elif defined(CONFIG_SPI_NPCM4XX_SPIM) || defined(CONFIG_SPI_NPCM4XX_FIU) ||                       \
-	defined(CONFIG_SPIP_NPCM4XX)
-#if defined(CONFIG_SPI_NPCM4XX_SPIM)
+#elif defined(CONFIG_SPI_NPCM_SPIM) || defined(CONFIG_SPI_NPCM_FIU) ||                       \
+	defined(CONFIG_SPIP_NPCM)
+#if defined(CONFIG_SPI_NPCM_SPIM)
 	[DEVSPI_FMC_CS0] = { "spi_spim0_cs0", true },
-#endif /* defined(CONFIG_SPI_NPCM4XX_SPIM) */
+#endif /* defined(CONFIG_SPI_NPCM_SPIM) */
 
-#if defined(CONFIG_SPI_NPCM4XX_FIU)
+#if defined(CONFIG_SPI_NPCM_FIU)
 	[DEVSPI_SPI1_CS0] = { "spi_fiu0_cs0", false },
 	[DEVSPI_SPI1_CS1] = { "spi_fiu0_cs1", false },
-#endif /* defined(CONFIG_SPI_NPCM4XX_FIU) */
+#endif /* defined(CONFIG_SPI_NPCM_FIU) */
 
-#if defined(CONFIG_SPIP_NPCM4XX)
+#if defined(CONFIG_SPIP_NPCM)
 	[DEVSPI_SPI2_CS0] = { "spi_spip1_cs0", false },
 	[DEVSPI_SPI2_CS1] = { "spi_spip1_cs1", false },
-#endif /* defined(CONFIG_SPIP_NPCM4XX) */
+#endif /* defined(CONFIG_SPIP_NPCM) */
 
 #else /* defined(CONFIG_SPI_ASPEED) */
 	[DEVSPI_FMC_CS0] = { "config_spi_not_set", true },
@@ -136,7 +137,8 @@ char *get_flash_device_string_by_index(uint8_t flash_index)
 __weak int do_update(const struct device *flash_device, off_t offset, uint8_t *buf, size_t len)
 {
 	int ret = 0;
-	uint32_t flash_sz = flash_get_flash_size(flash_device);
+	const struct flash_parameters* flash_params = flash_get_parameters(flash_device);
+	uint32_t flash_sz = flash_params->flash_size;
 	uint32_t sector_sz = flash_get_write_block_size(flash_device);
 	uint32_t flash_offset = (uint32_t)offset;
 	uint32_t remain, op_addr = 0, end_sector_addr;
@@ -418,7 +420,8 @@ uint8_t fw_update(uint32_t offset, uint16_t msg_len, uint8_t *msg_buf, uint8_t f
 			uint8_t jedec_id[3] = { 0 };
 			flash_read_jedec_id(flash_dev, jedec_id);
 			if ((jedec_id[0] << 16 | jedec_id[1] << 8 | jedec_id[2]) == IS25WP256D_ID) {
-				spi_nor_config_4byte_mode(flash_dev, true);
+				/* Skip for now, needs driver's supported */
+				// spi_nor_config_4byte_mode(flash_dev, true);
 			}
 		}
 
@@ -466,7 +469,8 @@ int read_fw_image(uint32_t offset, uint8_t msg_len, uint8_t *msg_buf, uint8_t fl
 		return rc;
 	}
 
-	uint32_t flash_sz = flash_get_flash_size(flash_dev);
+	const struct flash_parameters* flash_params = flash_get_parameters(flash_dev);
+	uint32_t flash_sz = flash_params->flash_size;
 	if (flash_sz < offset + msg_len) {
 		LOG_ERR("Read boundary 0x%x exceeds flash size 0x%x.", offset + msg_len, flash_sz);
 		return -EINVAL;

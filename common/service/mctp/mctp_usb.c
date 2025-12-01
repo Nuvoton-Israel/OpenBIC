@@ -6,18 +6,18 @@
 
 #include "mctp.h"
 #include "libutil.h"
-#include <usb/class/usb_mctp.h>
-#include <logging/log.h>
+// #include <zephyr/usb/class/usb_mctp.h>
+#include <zephyr/logging/log.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/util.h>
-#include <sys/byteorder.h>
-#include <sys/printk.h>
-#include <zephyr.h>
-#include <sys/ring_buffer.h>
+#include <zephyr/sys/util.h>
+#include <zephyr/sys/byteorder.h>
+#include <zephyr/sys/printk.h>
 
+#include <zephyr/sys/ring_buffer.h>
 
+#if 0
 LOG_MODULE_DECLARE(mctp, LOG_LEVEL_DBG);
 
 static const struct device *mctp_dev;
@@ -201,3 +201,4 @@ uint8_t mctp_usb_deinit(mctp *mctp_inst)
 	memset(&mctp_inst->medium_conf, 0, sizeof(mctp_inst->medium_conf));
 	return MCTP_SUCCESS;
 }
+#endif

@@ -20,7 +20,7 @@
 #include "sensor_shell.h"
 #include <stdlib.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 #ifdef ENABLE_PLDM_SENSOR
 #include "plat_pldm_sensor.h"
@@ -511,8 +511,8 @@ void cmd_sensor_cfg_get_table_single_sensor(const struct shell *shell, size_t ar
 	uint8_t sensor_num = strtol(argv[2], NULL, 16);
 	sensor_cfg *cfg = sensor_get_idx_by_sensor_num(table_idx, sensor_num);
 	if (cfg == NULL) {
-		shell_warn(shell, "[%s] fail to get sensor cfg, table idx: 0x%x, sensor num: 0x%x",
-			   table_idx, sensor_num);
+		shell_warn(shell, "fail to get sensor cfg, table idx: 0x%x, sensor num: 0x%x",
+			table_idx, sensor_num);
 		return;
 	}
 

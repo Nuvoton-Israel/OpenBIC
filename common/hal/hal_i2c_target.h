@@ -17,7 +17,7 @@
 #ifndef HAL_I2C_TARGET_H
 #define HAL_I2C_TARGET_H
 
-#include <drivers/i2c.h>
+#include <zephyr/drivers/i2c.h>
 #include "hal_i2c.h"
 
 #define MAX_I2C_TARGET_BUFF 256
@@ -33,9 +33,9 @@ struct __attribute__((__packed__)) i2c_msg_package {
 struct i2c_target_data {
 	uint8_t i2c_bus; // i2c bus number
 	const struct device *i2c_controller; // i2c controller for one target bus
-	struct i2c_slave_config config; // i2c target relative config
-	struct i2c_slave_config config_sec; // i2c target relative config for 2nd address
-	struct i2c_slave_config config_thd; // i2c target relative config for 3rd address
+	struct i2c_target_config config; // i2c target relative config
+	struct i2c_target_config config_sec; // i2c target relative config for 2nd address
+	struct i2c_target_config config_thd; // i2c target relative config for 3rd address
 	uint8_t req_address; // current request address
 
 	/* TARGET WRITE - Support message queue for massive pending messages storage */

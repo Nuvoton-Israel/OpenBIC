@@ -17,11 +17,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <drivers/peci.h>
+#include <zephyr/drivers/peci.h>
 #include "hal_peci.h"
 #include "libutil.h"
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(hal_peci);
 

@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "hal_i2c.h"
 #include "pldm_firmware_update.h"
 #include "libutil.h"
@@ -619,7 +619,7 @@ static bool x02x03_i2c_update(lattice_update_config_t *config)
 
 	/* Step1. Before update */
 	if (config->data_ofs == 0) {
-		LOG_INF("update lattice type %s", log_strdup(LATTICE_CFG_TABLE[config->type].name));
+		LOG_INF("update lattice type %s", LATTICE_CFG_TABLE[config->type].name);
 
 		uint32_t dev_id;
 		if (cpld_i2c_get_id(config->bus, config->addr, &dev_id) == false) {
@@ -688,7 +688,7 @@ static bool x02x03_i2c_update(lattice_update_config_t *config)
 			config data transfered, the offset must be in front of the user code*/
 			config->next_ofs = fw_update_cfg.image_size - CPLD_FW_BOTTOM_PART_LENGTH;
 		} else {
-			if (cfg_data_parsing(config->data, program_buff, CFG_BYTE_PER_LINE) ==
+			if (cfg_data_parsing(config->data, program_buff, sizeof(program_buff)) ==
 			    false) {
 				return false;
 			}
@@ -706,7 +706,7 @@ static bool x02x03_i2c_update(lattice_update_config_t *config)
 	case DATA_PASSING_CFG_ENDED:
 		if (!memcmp(config->data, TAG_USER_CODE_STR, strlen(TAG_USER_CODE_STR))) {
 			if (user_code_parsing(data_buff + strlen(TAG_USER_CODE_STR) + 2,
-					      user_code_buff, 8) == false) {
+					      user_code_buff, sizeof(user_code_buff)) == false) {
 				LOG_ERR("Failed to parsing user code");
 				return false;
 			}

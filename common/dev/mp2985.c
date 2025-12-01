@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "sensor.h"
 #include "hal_i2c.h"
 #include "pmbus.h"
@@ -861,7 +861,7 @@ uint8_t mp2985_read(sensor_cfg *cfg, int *reading)
 		 * VOUT[11:0] are output voltage.
 		 */
 		val = ((msg.data[1] & 0x7) << 8) | msg.data[0];
-		val *= 0.001;
+		val *= 0.001f;
 		break;
 	case PMBUS_READ_IOUT:
 		/* The IOUT calculation format is linear-11.
@@ -889,7 +889,7 @@ uint8_t mp2985_read(sensor_cfg *cfg, int *reading)
 	case PMBUS_READ_POUT:
 		/* Output power = POUT[10:0] * 0.25W/LSB */
 		val = ((msg.data[1] & 0x7) << 8) | msg.data[0];
-		val *= 0.25;
+		val *= 0.25f;
 		break;
 	default:
 		LOG_ERR("unsupported offset 0x%x reading", cfg->offset);

@@ -16,18 +16,18 @@
 
 #ifdef CONFIG_SNOOP_ASPEED
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <device.h>
-#include <drivers/misc/aspeed/snoop_aspeed.h>
+#include <zephyr/device.h>
+#include <zephyr/drivers/misc/aspeed/snoop_aspeed.h>
 #include "snoop.h"
 #include "libutil.h"
 #include "ipmi.h"
 #include "pldm.h"
 #include "power_status.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(dev_snoop);
 
@@ -183,9 +183,12 @@ void snoop_read()
 
 void init_snoop_thread()
 {
+	char state_str[32];
+
 	snoop_init();
 	snoop_read_num = 0;
-	if (snoop_tid != NULL && strcmp(k_thread_state_str(snoop_tid), "dead") != 0) {
+	if (snoop_tid != NULL &&
+	    strcmp(k_thread_state_str(snoop_tid, state_str, sizeof(state_str)), "dead") != 0) {
 		return;
 	}
 	snoop_tid = k_thread_create(&snoop_thread_handler, snoop_thread,
@@ -196,7 +199,10 @@ void init_snoop_thread()
 
 void abort_snoop_thread()
 {
-	if (snoop_tid != NULL && strcmp(k_thread_state_str(snoop_tid), "dead") != 0) {
+	char state_str[32];
+
+	if (snoop_tid != NULL && strcmp(k_thread_state_str(snoop_tid, state_str, sizeof(state_str)),
+					"dead", sizeof("dead")) != 0) {
 		k_thread_abort(snoop_tid);
 	}
 }
@@ -285,9 +291,12 @@ void send_post_code_to_BMC()
 
 void init_send_postcode_thread()
 {
+	char state_str[32];
+
 	send_postcode_start_position = 0;
 	if (send_postcode_tid != NULL &&
-	    strcmp(k_thread_state_str(send_postcode_tid), "dead") != 0) {
+	    strcmp(k_thread_state_str(send_postcode_tid, state_str, sizeof(state_str)), "dead",
+		   sizeof("dead")) != 0) {
 		return;
 	}
 	send_postcode_tid =

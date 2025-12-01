@@ -16,7 +16,7 @@
 
 #include "ipmi_shell.h"
 #include <stdio.h>
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <string.h>
 #include "ipmi.h"
 #include "ipmb.h"

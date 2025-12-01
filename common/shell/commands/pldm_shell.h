@@ -17,7 +17,7 @@
 #ifndef PLDM_SHELL_H
 #define PLDM_SHELL_H
 
-#include <shell/shell.h>
+#include <zephyr/shell/shell.h>
 
 void cmd_pldm_send_req(const struct shell *shell, size_t argc, char **argv);
 

@@ -17,15 +17,15 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <drivers/flash.h>
-#include <drivers/spi_nor.h>
+#include <zephyr/drivers/flash.h>
+#include <zephyr/drivers/spi_nor.h>
 #include <soc.h>
 #include "hal_gpio.h"
 #include "util_spi.h"
 #include "util_sys.h"
 #include "plat_gpio.h"
 #include "libutil.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(plat_spi);
 
@@ -184,8 +184,8 @@ end:
 int do_update(const struct device *flash_device, off_t offset, uint8_t *buf, size_t len)
 {
 	int ret = 0;
-	uint32_t flash_sz = flash_get_flash_size(flash_device);
-	uint32_t sector_sz = flash_get_write_block_size(flash_device);
+	const struct flash_parameters* flash_params = flash_get_parameters(flash_device);
+	uint32_t flash_sz = flash_params->flash_size;	uint32_t sector_sz = flash_get_write_block_size(flash_device);
 	uint32_t flash_offset = (uint32_t)offset;
 	uint32_t remain, op_addr = 0, end_sector_addr;
 	uint8_t *update_ptr = buf, *op_buf = NULL, *read_back_buf = NULL;

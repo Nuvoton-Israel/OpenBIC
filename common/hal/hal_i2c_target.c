@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <drivers/i2c.h>
+#include <zephyr/drivers/i2c.h>
 #include "hal_i2c_target.h"
 #include "libutil.h"
 #include "plat_def.h"
 
 /* LOG SET */
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #define LOG_LEVEL CONFIG_I2C_LOG_LEVEL
 LOG_MODULE_REGISTER(hal_i2c_target);
 
@@ -50,7 +50,7 @@ static void do_something_after_wr_rcv(void *arg)
 	ARG_UNUSED(arg);
 }
 
-static struct i2c_target_data *i2c_find_slave_config(struct i2c_slave_config *config)
+static struct i2c_target_data *i2c_find_slave_config(struct i2c_target_config *config)
 {
 #ifdef ENABLE_I2C_MULTI_SLAVE
 	for (int i = 0; i < MAX_TARGET_NUM; i++) {
@@ -77,7 +77,7 @@ static struct i2c_target_data *i2c_find_slave_config(struct i2c_slave_config *co
 	return CONTAINER_OF(config, struct i2c_target_data, config);
 }
 
-static int i2c_target_write_requested(struct i2c_slave_config *config)
+static int i2c_target_write_requested(struct i2c_target_config *config)
 {
 	CHECK_NULL_ARG_WITH_RETURN(config, 1);
 
@@ -94,7 +94,7 @@ static int i2c_target_write_requested(struct i2c_slave_config *config)
 	return 0;
 }
 
-static int i2c_target_write_received(struct i2c_slave_config *config, uint8_t val)
+static int i2c_target_write_received(struct i2c_target_config *config, uint8_t val)
 {
 	CHECK_NULL_ARG_WITH_RETURN(config, 1);
 
@@ -113,7 +113,7 @@ static int i2c_target_write_received(struct i2c_slave_config *config, uint8_t va
 	return 0;
 }
 
-static int i2c_target_read_requested(struct i2c_slave_config *config, uint8_t *val)
+static int i2c_target_read_requested(struct i2c_target_config *config, uint8_t *val)
 {
 	CHECK_NULL_ARG_WITH_RETURN(config, 1);
 	CHECK_NULL_ARG_WITH_RETURN(val, 1);
@@ -137,7 +137,7 @@ static int i2c_target_read_requested(struct i2c_slave_config *config, uint8_t *v
 	return 0;
 }
 
-static int i2c_target_read_processed(struct i2c_slave_config *config, uint8_t *val)
+static int i2c_target_read_processed(struct i2c_target_config *config, uint8_t *val)
 {
 	CHECK_NULL_ARG_WITH_RETURN(config, 1);
 	CHECK_NULL_ARG_WITH_RETURN(val, 1);
@@ -160,7 +160,7 @@ static int i2c_target_read_processed(struct i2c_slave_config *config, uint8_t *v
 	return 0;
 }
 
-static int i2c_target_stop(struct i2c_slave_config *config)
+static int i2c_target_stop(struct i2c_target_config *config)
 {
 	CHECK_NULL_ARG_WITH_RETURN(config, 1);
 
@@ -208,7 +208,7 @@ clean_up:
 	return ret;
 }
 
-static const struct i2c_slave_callbacks i2c_target_cb = {
+static const struct i2c_target_callbacks i2c_target_cb = {
 	.write_requested = i2c_target_write_requested,
 	.read_requested = i2c_target_read_requested,
 	.write_received = i2c_target_write_received,
@@ -655,17 +655,17 @@ static int do_i2c_target_register(uint8_t bus_num)
 		return I2C_TARGET_API_MSGQ_ERR;
 	}
 
-	int ret = i2c_slave_register(data->i2c_controller, &data->config);
+	int ret = i2c_target_register(data->i2c_controller, &data->config);
 	if (ret)
 		return ret;
 
 #ifdef ENABLE_I2C_MULTI_SLAVE
 	if (i2c_target_device_global[bus_num].is_enable_sec) {
-		ret = i2c_slave_register(data->i2c_controller, &data->config_sec);
+		ret = i2c_target_register(data->i2c_controller, &data->config_sec);
 	}
 
 	if (i2c_target_device_global[bus_num].is_enable_thd) {
-		ret = i2c_slave_register(data->i2c_controller, &data->config_thd);
+		ret = i2c_target_register(data->i2c_controller, &data->config_thd);
 	}
 #endif
 
@@ -705,15 +705,15 @@ static int do_i2c_target_unregister(uint8_t bus_num)
 
 #ifdef ENABLE_I2C_MULTI_SLAVE
 	if (i2c_target_device_global[bus_num].is_enable_thd) {
-		i2c_slave_unregister(data->i2c_controller, &data->config_thd);
+		i2c_target_unregister(data->i2c_controller, &data->config_thd);
 	}
 
 	if (i2c_target_device_global[bus_num].is_enable_sec) {
-		i2c_slave_unregister(data->i2c_controller, &data->config_sec);
+		i2c_target_unregister(data->i2c_controller, &data->config_sec);
 	}
 #endif
 
-	int ret = i2c_slave_unregister(data->i2c_controller, &data->config);
+	int ret = i2c_target_unregister(data->i2c_controller, &data->config);
 	if (ret)
 		return ret;
 

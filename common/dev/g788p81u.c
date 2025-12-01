@@ -18,7 +18,7 @@
 #include <string.h>
 #include "sensor.h"
 #include "hal_i2c.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(dev_g788p81u);
 
@@ -64,7 +64,7 @@ uint8_t g788p81u_read(sensor_cfg *cfg, int *reading)
 			LOG_ERR("Failed to access sensor");
 			return SENSOR_FAIL_TO_ACCESS;
 		}
-		val += 0.125 * (msg.data[0] >> 5);
+		val += 0.125f * (msg.data[0] >> 5);
 		break;
 
 	default:

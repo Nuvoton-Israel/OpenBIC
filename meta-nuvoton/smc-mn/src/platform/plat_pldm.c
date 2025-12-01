@@ -13,16 +13,54 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
- 
-#include <zephyr.h>
-#include <sys/printk.h>
-#include <logging/log.h>
-#include <logging/log_ctrl.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include "libutil.h"
-#include "plat_mctp.h"
-#include "plat_pldm.h"
-#include "util_sys.h"
 
-LOG_MODULE_REGISTER(plat_pldm);
+#include <stdio.h>
+//#include "fru.h"
+#include "hal_i2c.h"
+//#include "hal_i3c.h"
+#include "hal_wdt.h"
+//#include "ipmi.h"
+
+#ifdef CONFIG_IPMI_KCS_ASPEED
+#include "kcs.h"
+#endif
+
+//#include "sensor.h"
+#include "timer.h"
+//#include "usb.h"
+#include <zephyr/logging/log.h>
+#include <zephyr/logging/log_ctrl.h>
+
+__weak void pal_pre_init()
+{
+	return;
+}
+
+__weak void pal_post_init()
+{
+	return;
+}
+
+__weak void pal_device_init()
+{
+	return;
+}
+
+__weak void pal_set_sys_status()
+{
+	return;
+}
+
+// int main(void)
+// {
+// 	printf("Hello, welcome to OpenBIC REBASE#1\n");
+
+// 	wdt_init();
+// 	util_init_timer();
+
+// 	pal_pre_init();
+
+// 	pal_device_init();
+// 	pal_set_sys_status();
+// 	pal_post_init();
+// }

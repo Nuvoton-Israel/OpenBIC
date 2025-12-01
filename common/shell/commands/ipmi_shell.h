@@ -18,7 +18,7 @@
 #define IPMI_SHELL_H
 
 #include <stdlib.h>
-#include <shell/shell.h>
+#include <zephyr/shell/shell.h>
 
 void cmd_ipmi_list(const struct shell *shell, size_t argc, char **argv);
 void cmd_ipmi_raw(const struct shell *shell, size_t argc, char **argv);

@@ -15,12 +15,12 @@
  */
 
 
-#include <zephyr.h>
+
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
 #include <libutil.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "hal_gpio.h"
 #include "plat_gpio.h"
 #include "hal_vw_gpio.h"

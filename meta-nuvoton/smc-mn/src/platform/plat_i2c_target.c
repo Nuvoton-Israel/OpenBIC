@@ -24,7 +24,7 @@
     (1) "plat_i2c_target.h" is included by "hal_i2c_target.h"
 */
 
-#include <zephyr.h>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include "plat_i2c_target.h"

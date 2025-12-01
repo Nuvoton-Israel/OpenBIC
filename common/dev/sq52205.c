@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "sensor.h"
 #include "sq52205.h"
@@ -30,7 +30,7 @@ LOG_MODULE_REGISTER(dev_sq52205);
 #define SQ52205_MASK_ENABLE_OFFSET 0x06
 #define SQ52205_ALERT_LIMIT_OFFSET 0x07
 #define SQ52205_ACCUM_CONFIG_OFFSET 0x0D
-#define SQ52205_SHUNT_LSB 0.0000025
+#define SQ52205_SHUNT_LSB 0.0000025f
 #define SQ52205_EIN_POWER_CNT_MAX 0x10000
 
 #define SQ52205_ALERT_MASK_SHIFT_OFFSET 11
@@ -162,7 +162,7 @@ uint8_t sq52205_read(sensor_cfg *cfg, int *reading)
 	switch (cfg->offset) {
 	case SQ52205_READ_VOL_OFFSET:
 		// 1.25 mV/LSB
-		val = val * 1.25 / 1000;
+		val = val * 1.25f / 1000;
 		break;
 	case SQ52205_READ_CUR_OFFSET:
 		if (GETBIT(msg.data[0], 7)) {
@@ -233,7 +233,7 @@ uint8_t sq52205_init(sensor_cfg *cfg)
 		// Calibration formula = ((2048 * shunt_lsb) / (current_lsb * r_shunt) round it up
 		calibration = (uint16_t)(((2048 * SQ52205_SHUNT_LSB) /
 					  (init_arg->current_lsb * init_arg->r_shunt)) +
-					 0.5);
+					 0.5f);
 		msg.data[1] = (calibration >> 8) & 0xFF;
 		msg.data[2] = calibration & 0xFF;
 

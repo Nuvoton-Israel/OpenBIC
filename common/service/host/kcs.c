@@ -14,19 +14,19 @@
  * limitations under the License.
  */
 
-#if (defined(CONFIG_IPMI_KCS_ASPEED) || defined(CONFIG_IPMI_KCS_NPCM4XX))
+#if (defined(CONFIG_IPMI_KCS_ASPEED) || defined(CONFIG_IPMI_KCS_NPCM))
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <string.h>
 #include <stdio.h>
-#include <device.h>
-#if !defined(CONFIG_IPMI_KCS_NPCM4XX)
-#include <drivers/ipmi/kcs_aspeed.h>
+#include <zephyr/device.h>
+#if !defined(CONFIG_IPMI_KCS_NPCM)
+#include <zephyr/drivers/ipmi/kcs_aspeed.h>
 #else
-#include <drivers/ipmi/kcs_nuvoton.h>
+#include <zephyr/drivers/ipmi/kcs_nuvoton.h>
 #endif
 #include <stdlib.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "ipmi.h"
 #include "kcs.h"
 #include "pldm.h"
@@ -49,7 +49,7 @@ static bool proc_kcs_ok = false;
 int kcs_write(uint8_t index, uint8_t *buf, uint32_t buf_sz)
 {
 	int rc;
-#if !defined(CONFIG_IPMI_KCS_NPCM4XX)
+#if !defined(CONFIG_IPMI_KCS_NPCM)
 	rc = kcs_aspeed_write(kcs[index].dev, buf, buf_sz);
 #else
 	rc = kcs_nuvoton_write(kcs[index].dev, buf, buf_sz);
@@ -455,7 +455,7 @@ static void kcs_read_task(void *arvg0, void *arvg1, void *arvg2)
 
 	while (1) {
 		k_msleep(KCS_POLLING_INTERVAL);
-#if !defined(CONFIG_IPMI_KCS_NPCM4XX)
+#if !defined(CONFIG_IPMI_KCS_NPCM)
 		rc = kcs_aspeed_read(kcs_inst->dev, ibuf, sizeof(ibuf));
 #else
 		rc = kcs_nuvoton_read(kcs_inst->dev, ibuf, sizeof(ibuf));

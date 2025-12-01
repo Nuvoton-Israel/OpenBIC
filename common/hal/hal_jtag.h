@@ -17,8 +17,6 @@
 #ifndef HAL_JTAG_H
 #define HAL_JTAG_H
 
-#include <drivers/jtag.h>
-
 enum bmc_jtag_endstate {
 	JTAG_STATE_TLRESET,
 	JTAG_STATE_IDLE,

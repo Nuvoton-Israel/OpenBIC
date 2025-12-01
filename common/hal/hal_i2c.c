@@ -14,16 +14,16 @@
  * limitations under the License.
  */
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "cmsis_os2.h"
+#include <zephyr/portability/cmsis_os2.h>
 #include "hal_i2c.h"
 #include "timer.h"
 #include "plat_i2c.h"
 #include "libutil.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(hal_i2c);
 
@@ -36,13 +36,12 @@ LOG_MODULE_REGISTER(hal_i2c);
 #define AST_I2CS_ADDR_CTRL 0x40
 #define AST_I2CS_ADDR1_MASK 0x7F
 
-#elif (CONFIG_I2C_NPCM4XX)
-#define NPCM4XX_I2C_BASE 0x40006000
-#define NPCM4XX_I2C_REG_LEN 0x200
+#elif (CONFIG_I2C_NPCM)
+#define NPCM_I2C_BASE 0x40006000
+#define NPCM_I2C_REG_LEN 0x200
 
-#define NPCM4XX_SMBnADDR1 0x08
-#define NPCM4XX_I2CS_ADDR1_MASK 0x7F
-#define NPCM4XX_SMBnADDR_SAEN BIT(7)
+#define NPCM_SMBnADDR1 0x08
+#define NPCM_I2CS_ADDR1_MASK 0x7F
 
 #else /* defined(CONFIG_I2C_ASPEED) */
 #endif /* defined(CONFIG_I2C_ASPEED) */
@@ -59,7 +58,7 @@ int i2c_freq_set(uint8_t i2c_bus, uint8_t i2c_speed_mode, uint8_t en_slave)
 	}
 
 	uint32_t dev_config_raw;
-	dev_config_raw = I2C_MODE_MASTER | I2C_SPEED_SET(i2c_speed_mode);
+	dev_config_raw = I2C_MODE_CONTROLLER | I2C_SPEED_SET(i2c_speed_mode);
 
 	if (i2c_configure(dev_i2c[i2c_bus], dev_config_raw)) {
 		LOG_ERR("i2c freq set failed");
@@ -70,10 +69,10 @@ int i2c_freq_set(uint8_t i2c_bus, uint8_t i2c_speed_mode, uint8_t en_slave)
 #if defined(CONFIG_I2C_ASPEED)
 		uint32_t *addr = (uint32_t *)(AST_1030_I2C_BASE + (i2c_bus * AST_1030_I2C_REG_LEN));
 		*addr |= AST_1030_SLAVE_EN;
-#elif (CONFIG_I2C_NPCM4XX)
-		uint8_t *addr = (uint8_t *)(NPCM4XX_I2C_BASE + NPCM4XX_SMBnADDR1 +
-					    (i2c_bus * NPCM4XX_I2C_REG_LEN));
-		*addr |= NPCM4XX_SMBnADDR_SAEN;
+#elif (CONFIG_I2C_NPCM)
+		uint8_t *addr = (uint8_t *)(NPCM_I2C_BASE + NPCM_SMBnADDR1 +
+					    (i2c_bus * NPCM_I2C_REG_LEN));
+		*addr |= BIT(NPCM_SMBnADDR_SAEN);
 #else /* defined(CONFIG_I2C_ASPEED) */
 #endif /* defined(CONFIG_I2C_ASPEED) */
 	}
@@ -94,16 +93,16 @@ int i2c_addr_set(uint8_t i2c_bus, uint8_t i2c_addr)
 	uint32_t base = AST_1030_I2C_BASE + (i2c_bus * AST_1030_I2C_REG_LEN);
 	sys_write32(i2c_addr | (sys_read32(base + AST_I2CS_ADDR_CTRL) & ~AST_I2CS_ADDR1_MASK),
 		    base + AST_I2CS_ADDR_CTRL);
-#elif (CONFIG_I2C_NPCM4XX)
-	uint32_t base = NPCM4XX_I2C_BASE + (i2c_bus * NPCM4XX_I2C_REG_LEN);
+#elif (CONFIG_I2C_NPCM)
+	uint32_t base = NPCM_I2C_BASE + (i2c_bus * NPCM_I2C_REG_LEN);
 
 	//i2c bus index is 0 based.
 	if ((i2c_addr == 0)) {
-		sys_write8((sys_read8(base + NPCM4XX_SMBnADDR1) & ~NPCM4XX_SMBnADDR_SAEN),
-			   base + NPCM4XX_SMBnADDR1);
+		sys_write8((sys_read8(base + NPCM_SMBnADDR1) & ~BIT(NPCM_SMBnADDR_SAEN)),
+			   base + NPCM_SMBnADDR1);
 	} else if ((i2c_addr != 0)) {
 		/* set slave addr 1 */
-		sys_write8((i2c_addr | NPCM4XX_SMBnADDR_SAEN), base + NPCM4XX_SMBnADDR1);
+		sys_write8((i2c_addr | BIT(NPCM_SMBnADDR_SAEN)), base + NPCM_SMBnADDR1);
 	}
 #else /* defined(CONFIG_I2C_ASPEED) */
 #endif /* defined(CONFIG_I2C_ASPEED) */
@@ -412,98 +411,98 @@ void util_init_I2C(void)
 	[[maybe_unused]] int status;
 
 #ifdef DEV_I2C_0
-	dev_i2c[0] = device_get_binding("I2C_0");
+	dev_i2c[0] = DEVICE_DT_GET(DT_NODELABEL(i2c1a));
 	status = k_mutex_init(&i2c_mutex[0]);
 	if (status)
 		LOG_ERR("i2c0 mutex init fail");
 #endif
 #ifdef DEV_I2C_1
-	dev_i2c[1] = device_get_binding("I2C_1");
+	dev_i2c[1] = DEVICE_DT_GET(DT_NODELABEL(i2c2a));
 	status = k_mutex_init(&i2c_mutex[1]);
 	if (status)
 		LOG_ERR("i2c1 mutex init fail");
 #endif
 #ifdef DEV_I2C_2
-	dev_i2c[2] = device_get_binding("I2C_2");
+	dev_i2c[2] = DEVICE_DT_GET(DT_NODELABEL(i2c3a));
 	status = k_mutex_init(&i2c_mutex[2]);
 	if (status)
 		LOG_ERR("i2c2 mutex init fail");
 #endif
 #ifdef DEV_I2C_3
-	dev_i2c[3] = device_get_binding("I2C_3");
+	dev_i2c[3] = DEVICE_DT_GET(DT_NODELABEL(i2c4a));
 	status = k_mutex_init(&i2c_mutex[3]);
 	if (status)
 		LOG_ERR("i2c3 mutex init fail");
 #endif
 #ifdef DEV_I2C_4
-	dev_i2c[4] = device_get_binding("I2C_4");
+	dev_i2c[4] = DEVICE_DT_GET(DT_NODELABEL(i2c5a));
 	status = k_mutex_init(&i2c_mutex[4]);
 	if (status)
 		LOG_ERR("i2c4 mutex init fail");
 #endif
 #ifdef DEV_I2C_5
-	dev_i2c[5] = device_get_binding("I2C_5");
+	dev_i2c[5] = DEVICE_DT_GET(DT_NODELABEL(i2c6a));
 	status = k_mutex_init(&i2c_mutex[5]);
 	if (status)
 		LOG_ERR("i2c5 mutex init fail");
 #endif
 #ifdef DEV_I2C_6
-	dev_i2c[6] = device_get_binding("I2C_6");
+	dev_i2c[6] = DEVICE_DT_GET(DT_NODELABEL(i2c7a));
 	status = k_mutex_init(&i2c_mutex[6]);
 	if (status)
 		LOG_ERR("i2c6 mutex init fail");
 #endif
 #ifdef DEV_I2C_7
-	dev_i2c[7] = device_get_binding("I2C_7");
+	dev_i2c[7] = DEVICE_DT_GET(DT_NODELABEL(i2c8a));
 	status = k_mutex_init(&i2c_mutex[7]);
 	if (status)
 		LOG_ERR("i2c7 mutex init fail");
 #endif
 #ifdef DEV_I2C_8
-	dev_i2c[8] = device_get_binding("I2C_8");
+	dev_i2c[8] = DEVICE_DT_GET(DT_NODELABEL(i2c9a));
 	status = k_mutex_init(&i2c_mutex[8]);
 	if (status)
 		LOG_ERR("i2c8 mutex init fail");
 #endif
 #ifdef DEV_I2C_9
-	dev_i2c[9] = device_get_binding("I2C_9");
+	dev_i2c[9] = DEVICE_DT_GET(DT_NODELABEL(i2c10a));
 	status = k_mutex_init(&i2c_mutex[9]);
 	if (status)
 		LOG_ERR("i2c9 mutex init fail");
 #endif
 #ifdef DEV_I2C_10
-	dev_i2c[10] = device_get_binding("I2C_10");
+	dev_i2c[10] = DEVICE_DT_GET(DT_NODELABEL(i2c11a));
 	status = k_mutex_init(&i2c_mutex[10]);
 	if (status)
 		LOG_ERR("i2c10 mutex init fail");
 #endif
 #ifdef DEV_I2C_11
-	dev_i2c[11] = device_get_binding("I2C_11");
+	dev_i2c[11] = DEVICE_DT_GET(DT_NODELABEL(i2c12a));
 	status = k_mutex_init(&i2c_mutex[11]);
 	if (status)
 		LOG_ERR("i2c11 mutex init fail");
 #endif
 #if defined(CONFIG_I2C_ASPEED)
 #ifdef DEV_I2C_12
-	dev_i2c[12] = device_get_binding("I2C_12");
+	dev_i2c[12] = DEVICE_DT_GET(DT_NODELABEL(i2c13a));
 	status = k_mutex_init(&i2c_mutex[12]);
 	if (status)
 		LOG_ERR("i2c12 mutex init fail");
 #endif
 #ifdef DEV_I2C_13
-	dev_i2c[13] = device_get_binding("I2C_13");
+	dev_i2c[13] = DEVICE_DT_GET(DT_NODELABEL(i2c14a));
 	status = k_mutex_init(&i2c_mutex[13]);
 	if (status)
 		LOG_ERR("i2c13 mutex init fail");
 #endif
 #ifdef DEV_I2C_14
-	dev_i2c[14] = device_get_binding("I2C_14");
+	dev_i2c[14] = DEVICE_DT_GET(DT_NODELABEL(i2c15a));
 	status = k_mutex_init(&i2c_mutex[14]);
 	if (status)
 		LOG_ERR("i2c14 mutex init fail");
 #endif
 #ifdef DEV_I2C_15
-	dev_i2c[15] = device_get_binding("I2C_15");
+	dev_i2c[15] = DEVICE_DT_GET(DT_NODELABEL(i2c16a));
 	status = k_mutex_init(&i2c_mutex[15]);
 	if (status)
 		LOG_ERR("i2c15 mutex init fail");

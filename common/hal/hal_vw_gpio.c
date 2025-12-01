@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 #include "hal_vw_gpio.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include <stdlib.h>
 #include <string.h>
 #include "libutil.h"
 
+#if 0
 LOG_MODULE_REGISTER(hal_vw_gpio);
 
 static const struct device *espi_dev;
@@ -200,3 +201,4 @@ bool vw_gpio_init(vw_gpio *config, uint8_t size)
 	vw_gpio_size = 0;
 	return false;
 }
+#endif

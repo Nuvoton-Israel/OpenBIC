@@ -16,7 +16,7 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "sensor.h"
 #include "hal_i2c.h"
@@ -71,9 +71,9 @@ uint8_t mp2856gut_read(sensor_cfg *cfg, int *reading)
 		bool vout_mode = mfg_vr_config2_data && MFR_VR_CONFIG2_VOUT_MODE_BIT;
 
 		if (vout_mode) {
-			val *= 0.00390625;
+			val *= 0.00390625f;
 		} else {
-			val *= 0.005;
+			val *= 0.005f;
 		}
 	} else if (cfg->offset == PMBUS_READ_IOUT || cfg->offset == PMBUS_READ_POUT) {
 		uint16_t read_value = (msg.data[1] << 8) | msg.data[0];

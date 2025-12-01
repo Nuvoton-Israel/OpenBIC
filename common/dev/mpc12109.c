@@ -16,7 +16,7 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "sensor.h"
 #include "hal_i2c.h"
@@ -26,9 +26,9 @@
 LOG_MODULE_REGISTER(mpc12109);
 
 #define MP2891_READ_TEMPERATURE_1_RESOLUTION 1
-#define MP2891_READ_VIN_RESOLUTION 0.125
-#define MP2891_READ_VOUT_RESOLUTION 0.0625
-#define MP2891_READ_IOUT_RESOLUTION 0.25
+#define MP2891_READ_VIN_RESOLUTION 0.125f
+#define MP2891_READ_VOUT_RESOLUTION 0.0625f
+#define MP2891_READ_IOUT_RESOLUTION 0.25f
 #define MP2891_READ_POUT_RESOLUTION 1
 
 #define MP2891_READ_TEMPERATURE_1_MASK GENMASK(7, 0)

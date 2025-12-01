@@ -15,7 +15,7 @@
  */
 
 #include "plat_class.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

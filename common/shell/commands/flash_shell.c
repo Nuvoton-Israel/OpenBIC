@@ -15,11 +15,12 @@
  */
 
 #include "flash_shell.h"
-#include <devicetree.h>
-#include <device.h>
+#include <zephyr/devicetree.h>
+#include <zephyr/device.h>
 #include <stdio.h>
 #include "libutil.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/drivers/spi_nor.h>
 
 LOG_MODULE_REGISTER(flash_shell);
 

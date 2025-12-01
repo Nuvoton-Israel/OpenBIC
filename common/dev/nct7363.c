@@ -18,11 +18,11 @@
 #include "sensor.h"
 #include "hal_i2c.h"
 #include "libutil.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include <nct7363.h>
 #include <string.h>
 #include <math.h>
-#include <sys/util.h>
+#include <zephyr/sys/util.h>
 
 LOG_MODULE_REGISTER(dev_nct7363);
 
@@ -30,9 +30,9 @@ LOG_MODULE_REGISTER(dev_nct7363);
 #define NCT7363_PIN_FUNC_REG_SIZE 4
 #define NCT7363_REG_SIZE 8
 #define FREQUENCY_DIVEL_0_RANGE_MAX 62500
-#define FREQUENCY_DIVEL_0_RANGE_MIN 488.28125
-#define FREQUENCY_DIVEL_1_RANGE_MAX 244.14
-#define FREQUENCY_DIVEL_1_RANGE_MIN 1.907
+#define FREQUENCY_DIVEL_0_RANGE_MIN 488.28125f
+#define FREQUENCY_DIVEL_1_RANGE_MAX 244.14f
+#define FREQUENCY_DIVEL_1_RANGE_MIN 1.907f
 #define NCT7363_FAN_LSB_MASK BIT_MASK(5)
 #define NCT7363_GPIO_LSB_MASK BIT_MASK(8)
 #define MAX_THRESHOLD_VAL 0x1FFF
@@ -221,7 +221,7 @@ static bool fan_frequency_convert(float frequency, uint8_t *output_freqency)
 
 	// divel = 0
 	if (frequency >= FREQUENCY_DIVEL_0_RANGE_MIN && frequency <= FREQUENCY_DIVEL_0_RANGE_MAX) {
-		val_reg = (int)(((16000000 / (frequency * (step_value + 1) * 128)) - 1) + 0.5);
+		val_reg = (int)(((16000000 / (frequency * (step_value + 1) * 128)) - 1) + 0.5f);
 		WRITE_BIT(val_reg, 7, 0);
 		*output_freqency = (uint8_t)val_reg;
 		return true;
@@ -230,12 +230,12 @@ static bool fan_frequency_convert(float frequency, uint8_t *output_freqency)
 	else if (frequency > FREQUENCY_DIVEL_1_RANGE_MIN &&
 		 frequency < FREQUENCY_DIVEL_1_RANGE_MAX) {
 		val_reg =
-			(int)(((16000000 / (frequency * (step_value + 1) * 128 * 256)) - 1) + 0.5);
+			(int)(((16000000 / (frequency * (step_value + 1) * 128 * 256)) - 1) + 0.5f);
 		WRITE_BIT(val_reg, 7, 1);
 		*output_freqency = (uint8_t)val_reg;
 		return true;
 	} else {
-		LOG_ERR("Wrong when frequency convert, value: 0x%f", frequency);
+		LOG_ERR("Wrong when frequency convert, value: 0x%f", (double)frequency);
 		return false;
 	}
 }

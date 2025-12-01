@@ -17,11 +17,11 @@
 #ifndef KCS_H
 #define KCS_H
 
-#if (defined(CONFIG_IPMI_KCS_ASPEED) || defined(CONFIG_IPMI_KCS_NPCM4XX))
+#if (defined(CONFIG_IPMI_KCS_ASPEED) || defined(CONFIG_IPMI_KCS_NPCM))
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include "mctp.h"
 
 #define KCS_POLL_STACK_SIZE 4096

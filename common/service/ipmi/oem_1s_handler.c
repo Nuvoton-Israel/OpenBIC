@@ -16,8 +16,8 @@
 
 #include "oem_1s_handler.h"
 #include <stdlib.h>
-#include <drivers/peci.h>
-#include <drivers/flash.h>
+#include <zephyr/drivers/peci.h>
+#include <zephyr/drivers/flash.h>
 #include "libutil.h"
 #include "ipmb.h"
 #include "sensor.h"
@@ -43,7 +43,7 @@
 #include "altera.h"
 #include "util_spi.h"
 #include "util_sys.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #ifdef ENABLE_APML
 #include "plat_apml.h"
 #endif

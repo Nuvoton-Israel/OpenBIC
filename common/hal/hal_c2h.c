@@ -16,13 +16,13 @@
 
 #ifdef CONFIG_C2H_NPCM
 
-#include <zephyr.h>
-#include <device.h>
+
+#include <zephyr/device.h>
 #include <stdlib.h>
 #include "hal_c2h.h"
-#include <drivers/misc/npcm/c2h_npcm.h>
+#include <zephyr/drivers/misc/c2h_npcm/c2h_npcm.h>
 #include "libutil.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "util_sys.h"
 
 LOG_MODULE_REGISTER(c2h);

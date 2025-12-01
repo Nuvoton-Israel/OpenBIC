@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "sensor.h"
 #include "pmbus.h"
 #include "hal_i2c.h"
@@ -276,7 +276,7 @@ uint8_t ina233_init(sensor_cfg *cfg)
 		msg.data[0] = INA233_CALIBRATION_OFFSET;
 
 		// Calibration formula = (0.00512 / (current_lsb * r_shunt))
-		calibration = (uint16_t)(0.00512 / (init_arg->current_lsb * init_arg->r_shunt));
+		calibration = (uint16_t)(0.00512f / (init_arg->current_lsb * init_arg->r_shunt));
 		memcpy(&msg.data[1], &calibration, sizeof(uint16_t));
 
 		ret = i2c_master_write(&msg, retry);

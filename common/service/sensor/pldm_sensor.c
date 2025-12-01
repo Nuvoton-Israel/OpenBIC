@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#include <zephyr.h>
-#include <logging/log.h>
+
+#include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "pldm_monitor.h"
 #include "plat_def.h"
@@ -29,7 +29,6 @@ LOG_MODULE_REGISTER(pldm_sensor);
 
 static struct k_thread pldm_sensor_polling_thread[MAX_SENSOR_THREAD_ID];
 static k_tid_t pldm_sensor_polling_tid[MAX_SENSOR_THREAD_ID];
-K_THREAD_STACK_EXTERN(pldm_sensor_poll_stack);
 #ifndef ENABLE_PLATFORM_PROVIDES_PLDM_SENSOR_STACKS
 K_THREAD_STACK_ARRAY_DEFINE(pldm_sensor_poll_stacks, MAX_SENSOR_THREAD_ID,
 			    PLDM_SENSOR_POLL_STACK_SIZE);
@@ -208,7 +207,7 @@ uint8_t pldm_sensor_get_reading_from_cache(uint16_t sensor_id, int *reading,
 
 	// Convert two byte integer, two byte decimal sensor format to float
 	integer = cache_reading & 0xffff;
-	decimal = (float)(cache_reading >> 16) / 1000.0;
+	decimal = (float)((float)(cache_reading >> 16) / 1000.0f);
 
 	if (integer >= 0) {
 		sensor_reading = (float)integer + decimal;
@@ -220,7 +219,7 @@ uint8_t pldm_sensor_get_reading_from_cache(uint16_t sensor_id, int *reading,
 	// X = sensor reading report to BMC
 	// Y = (X * resolution + offset ) * power (10, unit_modifier)
 	// X = (Y * power (10, -1 * unit_modifier) - offset ) / resolution
-	*reading = (int)((sensor_reading * power(10, -1 * unit_modifier) - offset) / resolution);
+	*reading = (int)((sensor_reading * (float)power(10, -1 * unit_modifier) - offset) / resolution);
 
 	return PLDM_SUCCESS;
 }

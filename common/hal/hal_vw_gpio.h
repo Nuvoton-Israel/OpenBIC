@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include <drivers/espi.h>
+#include <zephyr/drivers/espi.h>
 
 // Aspeed ESPI register definition
 #define AST_ESPI_BASE 0x7E6EE000

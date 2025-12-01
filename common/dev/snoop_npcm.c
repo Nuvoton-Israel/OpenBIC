@@ -16,13 +16,13 @@
 
 #ifdef CONFIG_SNOOP_NPCM
 
-#include <zephyr.h>
-#include <device.h>
+
+#include <zephyr/device.h>
 #include <stdlib.h>
-#include <drivers/misc/npcm/snoop_npcm.h>
+#include <zephyr/drivers/misc/npcm/snoop_npcm.h>
 #include "libutil.h"
 #include "snoop_npcm.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "util_sys.h"
 #include "pldm_oem.h"
 #include "plat_mctp.h"
@@ -175,7 +175,7 @@ void snoop_init()
 
 	LOG_INF("snoop_init");
 
-	snoop_dev = device_get_binding(DT_LABEL(DT_NODELABEL(snoop)));
+	snoop_dev = DEVICE_DT_GET(DT_NODELABEL(snoop));
 	if (!snoop_dev) {
 		LOG_ERR("No snoop device found.");
 		return;

@@ -14,16 +14,16 @@
  * limitations under the License.
  */
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include "util_worker.h"
-#include "cmsis_os2.h"
+#include <zephyr/portability/cmsis_os2.h>
 #include "libutil.h"
 #include "plat_def.h"
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(util_worker);
 
@@ -56,7 +56,7 @@ typedef struct {
 
 static void work_handler(struct k_work *item)
 {
-	work_info *work_job = CONTAINER_OF(item, work_info, work);
+	work_info *work_job = CONTAINER_OF(item, work_info, work.normal_work);
 	uint64_t fn_start_time, fn_finish_time;
 
 	if (work_job->fn == NULL) {
@@ -70,7 +70,7 @@ static void work_handler(struct k_work *item)
 		/* Processing time too long, print warning message */
 		if (duration > WARN_WORK_PROC_TIME_MS) {
 			LOG_ERR("WARN: work %s Processing time too long, 0x%08x_%08x ms",
-				log_strdup(work_job->name), (uint32_t)(duration >> 32),
+				work_job->name, (uint32_t)(duration >> 32),
 				(uint32_t)duration);
 		}
 	}
@@ -122,7 +122,7 @@ int add_work(worker_job *job)
 	new_job->fn = job->fn;
 	new_job->ptr_arg = job->ptr_arg;
 	new_job->ui32_arg = job->ui32_arg;
-	if (job->name != NULL) {
+	if (job->name[0] != '\0') {
 		snprintf(new_job->name, sizeof(new_job->name), "%s", job->name);
 	}
 

@@ -17,7 +17,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "mpq8746.h"
 #include "sensor.h"
 #include "hal_i2c.h"
@@ -474,14 +474,14 @@ uint8_t mpq8746_read(sensor_cfg *cfg, int *reading)
 	case PMBUS_READ_VOUT:
 		val = (msg.data[1] << 8) | msg.data[0];
 		if (vr_vout_mode == VOUT_MODE_LINEAR) {
-			val *= 0.001953125;
+			val *= 0.001953125f;
 		} else {
-			val *= 0.0015625;
+			val *= 0.0015625f;
 		}
 		break;
 	case PMBUS_READ_IOUT:
 		val = (msg.data[1] << 8) | msg.data[0];
-		val *= 0.0625;
+		val *= 0.0625f;
 		break;
 	case PMBUS_READ_TEMPERATURE_1:
 		val = msg.data[0];

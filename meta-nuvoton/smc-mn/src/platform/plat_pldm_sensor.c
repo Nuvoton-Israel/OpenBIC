@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "pmbus.h"
 #include "npcm4xx_adc.h"
 #include "pdr.h"
@@ -358,7 +358,7 @@ PDR_sensor_auxiliary_names plat_pdr_sensor_aux_names_table[] = {
 		.sensor_count = 0x1,
 		.nameStringCount = 0x1,
 		.nameLanguageTag = "en",
-		.sensorName = u"AVSB",
+		.sensorName = { (char16_t)'A', (char16_t)'V', (char16_t)'S', (char16_t)'B', 0 },
 	},
 	{
 		// VSB
@@ -375,7 +375,7 @@ PDR_sensor_auxiliary_names plat_pdr_sensor_aux_names_table[] = {
 		.sensor_count = 0x1,
 		.nameStringCount = 0x1,
 		.nameLanguageTag = "en",
-		.sensorName = u"VSB",
+        .sensorName = { (char16_t)'V', (char16_t)'S', (char16_t)'B', 0 },
 	},
 	{
 		// VCC
@@ -392,7 +392,7 @@ PDR_sensor_auxiliary_names plat_pdr_sensor_aux_names_table[] = {
 		.sensor_count = 0x1,
 		.nameStringCount = 0x1,
 		.nameLanguageTag = "en",
-		.sensorName = u"VCC",
+        .sensorName = { (char16_t)'V', (char16_t)'C', (char16_t)'C', 0 },
 	},
 	{
 		// VHIF
@@ -409,7 +409,7 @@ PDR_sensor_auxiliary_names plat_pdr_sensor_aux_names_table[] = {
 		.sensor_count = 0x1,
 		.nameStringCount = 0x1,
 		.nameLanguageTag = "en",
-		.sensorName = u"VHIF",
+        .sensorName = { (char16_t)'V', (char16_t)'H', (char16_t)'I', (char16_t)'F', 0 },
 	},
 	{
 		// GPIO26
@@ -502,7 +502,7 @@ char16_t *char16_strcpy(char16_t *dest, const char16_t *src)
 char16_t *char16_strcat_char(char16_t *dest)
 {
 	size_t len = char16_strlen(dest);
-	dest[len] = u'\0';
+	dest[len] = '\0';
 	return dest;
 }
 
@@ -512,7 +512,7 @@ size_t entityName_len = 0;
 void plat_init_entity_aux_names_pdr_table()
 {
 	// Base name
-	const char16_t base_name[] = u"NPCM";
+	const char16_t base_name[] =  {(char16_t)'N', (char16_t)'P', (char16_t)'C', (char16_t)'M', 0 };
 
 	// Calculate the length of the base name
 	size_t base_len = char16_strlen(base_name);

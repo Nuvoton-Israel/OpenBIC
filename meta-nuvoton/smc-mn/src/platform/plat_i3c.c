@@ -17,8 +17,8 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include <zephyr.h>
-#include <logging/log.h>
+
+#include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "hal_i3c.h"
 #include "plat_mctp.h"
@@ -29,7 +29,7 @@
 LOG_MODULE_REGISTER(plat_i3c);
 
 extern const struct device *dev_i3c[I3C_MAX_NUM];
-extern struct i3c_dev_desc i3c_desc_table[I3C_MAX_NUM];
+extern struct i3c_device_desc i3c_desc_table[I3C_MAX_NUM];
 extern int i3c_desc_count;
 extern struct k_mutex mutex_dev[I3C_MAX_NUM];
 
@@ -37,7 +37,7 @@ npcm_i3c_ibi_dev npcm_i3c_ibi_dev_table[I3C_MAX_NUM];
 
 bool npcm_i3c_bus_rstdaa[NPCM_I3C_BUS_MAX] = {false};
 
-static int npcm_get_bus_id(struct i3c_dev_desc *desc)
+static int npcm_get_bus_id(struct i3c_device_desc *desc)
 {
 	char i3c_dev_name[I3C_DEV_STR_LEN] = { 0 };
 	const char delim[2] = "_";
@@ -59,12 +59,12 @@ static int npcm_get_bus_id(struct i3c_dev_desc *desc)
 	return bus_id;
 }
 
-static struct i3c_dev_desc *npcm_find_matching_desc(const struct device *dev, uint8_t desc_addr,
+static struct i3c_device_desc *npcm_find_matching_desc(const struct device *dev, uint8_t desc_addr,
 					       int *pos)
 {
 	CHECK_NULL_ARG_WITH_RETURN(dev, NULL);
 
-	struct i3c_dev_desc *desc = NULL;
+	struct i3c_device_desc *desc = NULL;
 	int i = 0;
 
 	for (i = 0; i < I3C_MAX_NUM; i++) {
@@ -81,7 +81,7 @@ static struct i3c_dev_desc *npcm_find_matching_desc(const struct device *dev, ui
 	return NULL;
 }
 
-static int npcm_find_dev_i3c_idx(struct i3c_dev_desc *desc)
+static int npcm_find_dev_i3c_idx(struct i3c_device_desc *desc)
 {
 	int bus_id = npcm_get_bus_id(desc);
 	if (bus_id < 0) {
@@ -89,7 +89,7 @@ static int npcm_find_dev_i3c_idx(struct i3c_dev_desc *desc)
 	}
 
 	int i = 0;
-	struct i3c_dev_desc *desc_ptr = NULL;
+	struct i3c_device_desc *desc_ptr = NULL;
 	for (i = 0; i < i3c_desc_count; i++) {
 		desc_ptr = &i3c_desc_table[i];
 
@@ -114,7 +114,7 @@ int i3c_attach(I3C_MSG *msg)
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
 
 	int ret = 0, pos = 0;
-	struct i3c_dev_desc *desc = NULL;
+	struct i3c_device_desc *desc = NULL;
 
 	if (!dev_i3c[msg->bus]) {
 		LOG_ERR("Failed to attach address 0x%x due to undefined bus%u", msg->target_addr,
@@ -162,7 +162,7 @@ int i3c_detach(I3C_MSG *msg)
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
 
 	int ret = 0, pos = 0, i;
-	struct i3c_dev_desc *desc;
+	struct i3c_device_desc *desc;
 
 	if (!dev_i3c[msg->bus]) {
 		LOG_ERR("Failed to detach address 0x%x due to undefined bus%u", msg->target_addr,
@@ -199,7 +199,7 @@ int i3c_detach(I3C_MSG *msg)
 	return -ret;
 }
 
-static struct i3c_ibi_payload *npcm_ibi_write_requested(struct i3c_dev_desc *desc)
+static struct i3c_ibi_payload *npcm_ibi_write_requested(struct i3c_device_desc *desc)
 {
 	int idx = npcm_find_dev_i3c_idx(desc);
 	if (idx < 0) {
@@ -212,7 +212,7 @@ static struct i3c_ibi_payload *npcm_ibi_write_requested(struct i3c_dev_desc *des
 	return &npcm_i3c_ibi_dev_table[idx].i3c_payload;
 }
 
-static void npcm_ibi_write_done(struct i3c_dev_desc *desc)
+static void npcm_ibi_write_done(struct i3c_device_desc *desc)
 {
 	int idx = npcm_find_dev_i3c_idx(desc);
 	if (idx < 0) {
@@ -231,7 +231,7 @@ int i3c_controller_ibi_init(I3C_MSG *msg)
 	/* only support i3c spec 1.0, need set dasa to assign static addr to dynamic */
 	struct i3c_ccc_cmd ccc;
 	uint8_t address;
-	struct i3c_dev_desc *target;
+	struct i3c_device_desc *target;
 	int ret;
 
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
@@ -357,7 +357,7 @@ int i3c_controller_ibi_read(I3C_MSG *msg)
 		return -ENODEV;
 	}
 
-	struct i3c_dev_desc *target;
+	struct i3c_device_desc *target;
 	target = npcm_find_matching_desc(dev_i3c[msg->bus], msg->target_addr, NULL);
 	if (target == NULL) {
 		LOG_ERR("Failed to reveive messages to address 0x%x due to unknown address",
@@ -413,7 +413,7 @@ int i3c_controller_write(I3C_MSG *msg)
 	}
 
 	int *pos = NULL;
-	struct i3c_dev_desc *target;
+	struct i3c_device_desc *target;
 	target = npcm_find_matching_desc(dev_i3c[msg->bus], msg->target_addr, pos);
 	if (target == NULL) {
 		LOG_ERR("Failed to write messages to address 0x%x due to unknown address",

@@ -17,8 +17,8 @@
 #ifndef HAL_I2C_H
 #define HAL_I2C_H
 
-#include <drivers/i2c.h>
-#include <drivers/i2c/slave/ipmb.h>
+#include <zephyr/drivers/i2c.h>
+// #include <zephyr/drivers/i2c/slave/ipmb.h>
 
 #if defined(CONFIG_I2C_ASPEED)
 #if DT_NODE_HAS_STATUS(DT_NODELABEL(i2c0), okay)
@@ -85,7 +85,7 @@
 #define DEV_I2C_15
 #endif
 
-#elif (CONFIG_I2C_NPCM4XX)
+#elif (CONFIG_I2C_NPCM)
 #if DT_NODE_HAS_STATUS(DT_NODELABEL(i2c1a), okay)
 #define DEV_I2C_0
 #endif

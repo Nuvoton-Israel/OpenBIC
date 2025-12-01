@@ -17,14 +17,14 @@
 #include "plat_def.h"
 #ifdef ENABLE_SSIF
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <string.h>
 #include <stdio.h>
-#include <device.h>
+#include <zephyr/device.h>
 #include <stdlib.h>
-#include <logging/log.h>
-#include <drivers/i2c.h>
-#include <sys/crc.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/drivers/i2c.h>
+#include <zephyr/sys/crc.h>
 #include "ipmi.h"
 #include "ssif.h"
 #include "pldm.h"

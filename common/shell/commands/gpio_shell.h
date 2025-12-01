@@ -18,8 +18,8 @@
 #define GPIO_SHELL_H
 
 #include <stdlib.h>
-#include <shell/shell.h>
-#include <drivers/gpio.h>
+#include <zephyr/shell/shell.h>
+#include <zephyr/drivers/gpio.h>
 
 void cmd_gpio_cfg_list_group(const struct shell *shell, size_t argc, char **argv);
 void cmd_gpio_cfg_list_all(const struct shell *shell, size_t argc, char **argv);

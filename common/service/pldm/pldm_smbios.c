@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include <string.h>
 #include <stdlib.h>
 
@@ -171,20 +171,20 @@ const char *pldm_smbios_get_bios_version()
 					bios_information.bios_version);
 }
 
-static uint8_t filterStructureDataByType(uint8_t type, smbios_structure_header **result)
+static uint8_t filterStructureDataByType(uint8_t type, smbios_structure_header ***result)
 {
 	uint8_t filtered_structure_data_count = 0;
 	for (uint8_t i = 0; i < structures_count; i++) {
 		if ((*(structures + i))->type == type) {
 			filtered_structure_data_count++;
-			result = realloc(result, sizeof(smbios_structure_header *) *
+			*result = realloc(*result, sizeof(smbios_structure_header *) *
 							 filtered_structure_data_count);
 			if (!result) {
 				LOG_ERR("%s:%s:%d: Failed to allocate memory.", __FILE__, __func__,
 					__LINE__);
 				return 0;
 			}
-			*(result + filtered_structure_data_count - 1) = *(structures + i);
+			(*result)[filtered_structure_data_count - 1] = *(structures + i);
 		}
 	}
 
@@ -328,7 +328,7 @@ uint8_t get_smbios_structure_data_by_type(void *mctp_inst, uint8_t *req, uint16_
 	uint8_t result_count = 0;
 	int result_start_idx = 0;
 	const uint8_t filtered_structure_data_count =
-		filterStructureDataByType(req_p->type, filtered_structure_data);
+		filterStructureDataByType(req_p->type, &filtered_structure_data);
 
 	if (req_p->structure_instance_id != GET_ALL_INSTANCES_OF_SPECIFIC_TYPE) {
 		result_start_idx =

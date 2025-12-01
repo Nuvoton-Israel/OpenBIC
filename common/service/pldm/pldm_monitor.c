@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <drivers/spi_nor.h>
-#include <drivers/flash.h>
+#include <zephyr/drivers/spi_nor.h>
+#include <zephyr/drivers/flash.h>
+#include <zephyr/drivers/spi_nor.h>
 #include "sensor.h"
 #include "plat_def.h"
 #ifdef ENABLE_PLDM_SENSOR
@@ -122,7 +123,7 @@ float pldm_sensor_cal(uint8_t *buf, uint8_t len, pldm_sensor_readings_data_type_
 		goto exit;
 	}
 
-	val = (parm.resolution * val + parm.ofst) * power(10, parm.unit_modifier);
+	val = (parm.resolution * val + parm.ofst) * (float)power(10, parm.unit_modifier);
 
 exit:
 	return val;
@@ -371,7 +372,7 @@ static uint8_t pldm_send_effecter_event_message(void *mctp_inst, mctp_ext_params
 		return PLDM_ERROR;
 	}
 
-	if (event_data_length != sizeof(struct pldm_effeter_event_op_state)) {
+	if (event_data_length > sizeof(struct pldm_effeter_event_op_state)) {
 		LOG_ERR("Invalid event data length, (%d)", event_data_length);
 		return PLDM_ERROR_INVALID_LENGTH;
 	}

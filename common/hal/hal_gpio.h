@@ -17,8 +17,8 @@
 #ifndef HAL_GPIO_H
 #define HAL_GPIO_H
 
-#include <drivers/gpio.h>
-#include <devicetree.h>
+#include <zephyr/drivers/gpio.h>
+#include <zephyr/devicetree.h>
 
 #define GEN_ENUM(ENUM) ENUM,
 #define GEN_STR(STR) #STR,
@@ -36,7 +36,7 @@
 #define GPIO_GROUP_NUM 6
 #define GPIO_GROUP_SIZE 32
 #define REG_GPIO_BASE 0x7e780000
-#elif (CONFIG_GPIO_NPCM4XX)
+#elif (CONFIG_GPIO_NPCM)
 #define FOREACH_GPIO(APPLY)                                                                        \
 	APPLY(GPIO_0)                                                                              \
 	APPLY(GPIO_1)                                                                              \
@@ -84,7 +84,7 @@ enum GPIO_GROUP { FOREACH_GPIO(GEN_ENUM) };
 #define REG_INTERRUPT_TYPE0_OFFSET 0x0C
 #define REG_INTERRUPT_TYPE1_OFFSET 0x10
 #define REG_INTERRUPT_TYPE2_OFFSET 0x14
-#elif (CONFIG_GPIO_NPCM4XX)
+#elif (CONFIG_GPIO_NPCM)
 #define REG_DEVALTX 0x400C3000
 #define REG_DIRECTION_OFFSET 2
 #else /* defined(CONFIG_GPIO_ASPEED) */
@@ -100,7 +100,7 @@ typedef struct _GPIO_CFG_ {
 	uint8_t number;
 	uint8_t is_init;
 	uint8_t is_latch;
-	uint16_t direction;
+	uint32_t direction;
 	uint8_t status;
 	uint8_t property;
 	int int_type;

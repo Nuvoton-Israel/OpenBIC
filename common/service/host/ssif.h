@@ -22,7 +22,7 @@
 
 #include <stdbool.h>
 #include <stdint.h>
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include "ipmb.h"
 #include "hal_i2c_target.h"
 

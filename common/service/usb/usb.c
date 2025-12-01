@@ -14,17 +14,17 @@
  * limitations under the License.
  */
 
-#include <device.h>
-#include <drivers/uart.h>
-#include <usb/usb_device.h>
-#include <logging/log.h>
-#include <sys/ring_buffer.h>
+#include <zephyr/device.h>
+#include <zephyr/drivers/uart.h>
+#include <zephyr/usb/usb_device.h>
+#include <zephyr/logging/log.h>
+#include <zephyr/sys/ring_buffer.h>
 #include "ipmi.h"
 #include "usb.h"
 #include "plat_def.h"
 #include "ipmb.h"
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(usb);
 

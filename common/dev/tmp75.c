@@ -18,7 +18,7 @@
 #include "sensor.h"
 #include "hal_i2c.h"
 #include "libutil.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "tmp75.h"
 
 LOG_MODULE_REGISTER(tmp75);
@@ -43,8 +43,8 @@ bool get_tmp75_two_byte_limit(sensor_cfg *cfg, uint8_t temp_threshold_index,
 		return false;
 	}
 
-	float limit_byte_1_val = (float)msg.data[0] * 1000.0;
-	float limit_byte_2_val = (float)(msg.data[1] >> 4) * 0.0625;
+	float limit_byte_1_val = (float)msg.data[0] * 1000.0f;
+	float limit_byte_2_val = (float)(msg.data[1] >> 4) * 0.0625f;
 
 	*millidegree_celsius = (uint32_t)limit_byte_1_val + limit_byte_2_val;
 

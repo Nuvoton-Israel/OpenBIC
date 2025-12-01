@@ -19,13 +19,13 @@
 #include "ipmb.h"
 #include "libutil.h"
 #include "util_sys.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/printk.h>
-#include <sys/slist.h>
-#include <sys/util.h>
-#include <zephyr.h>
+#include <zephyr/sys/printk.h>
+#include <zephyr/sys/slist.h>
+#include <zephyr/sys/util.h>
+#include <zephyr/kernel.h>
 #include "drivers/rtc.h"
 
 #ifdef ENABLE_EVENT_TO_BMC
@@ -245,16 +245,6 @@ uint8_t send_event_log_to_bmc(struct pldm_addsel_data sel_msg)
 #endif
 #endif
 
-<<<<<<< HEAD
-static pldm_cmd_handler pldm_oem_cmd_tbl[] = {
-	{ PLDM_OEM_CMD_ECHO, cmd_echo },
-	{ PLDM_OEM_IPMI_BRIDGE, ipmi_cmd },
-	{ PLDM_OEM_SENSOR_POLLING_CMD, sensor_polling_cmd },
-#ifdef ENABLE_VISTARA
-	{ PLDM_OEM_WF_READ_SPD_CHUNK, oem_wf_read_spd_chunk },
-#endif
-};
-=======
 static uint8_t get_rtc(void *mctp_inst, uint8_t *buf, uint16_t len, uint8_t instance_id,
 		       uint8_t *resp, uint16_t *resp_len, void *ext_params)
 {
@@ -351,12 +341,15 @@ static uint8_t set_rtc(void *mctp_inst, uint8_t *buf, uint16_t len, uint8_t inst
 
 	return PLDM_SUCCESS;
 }
-
-static pldm_cmd_handler pldm_oem_cmd_tbl[] = { { PLDM_OEM_CMD_ECHO, cmd_echo },
-					       { PLDM_OEM_IPMI_BRIDGE, ipmi_cmd },
-					       { PLDM_OEM_GET_RTC, get_rtc },
-					       { PLDM_OEM_SET_RTC, set_rtc } };
->>>>>>> 8ef57bc9 (meta-nuvoton: smc-mn: add PLDM_OEM_GET/SET_RTC handler function)
+static pldm_cmd_handler pldm_oem_cmd_tbl[] = {
+	{ PLDM_OEM_CMD_ECHO, cmd_echo },
+	{ PLDM_OEM_IPMI_BRIDGE, ipmi_cmd },
+	{ PLDM_OEM_SENSOR_POLLING_CMD, sensor_polling_cmd },
+#ifdef ENABLE_VISTARA
+	{ PLDM_OEM_WF_READ_SPD_CHUNK, oem_wf_read_spd_chunk },
+#endif
+	{ PLDM_OEM_GET_RTC, get_rtc },
+	{ PLDM_OEM_SET_RTC, set_rtc } };
 
 uint8_t pldm_oem_handler_query(uint8_t code, void **ret_fn)
 {

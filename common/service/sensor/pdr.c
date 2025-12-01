@@ -22,7 +22,7 @@
 #include "plat_sensor_table.h"
 #include "plat_ipmb.h"
 
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 
 LOG_MODULE_REGISTER(pdr);
 
@@ -221,23 +221,39 @@ int pldm_get_sensor_name_via_sensor_id(uint16_t sensor_id, char *sensor_name, si
 	for (size_t i = 0; i < plat_get_pdr_size(PLDM_NUMERIC_SENSOR_PDR); i++) {
 		if (sensor_auxiliary_names_table[i].sensor_id == sensor_id) {
 			PDR_sensor_auxiliary_names temp_cfg = sensor_auxiliary_names_table[i];
-			for (int j = 0; temp_cfg.sensorName[j] != 0x0000; j++) {
-				temp_cfg.sensorName[j] = sys_cpu_to_be16(temp_cfg.sensorName[j]);
+
+			// Create a properly aligned copy of sensorName
+			char16_t aligned_sensor_name[MAX_AUX_SENSOR_NAME_LEN];
+			memcpy(aligned_sensor_name, temp_cfg.sensorName,
+			       sizeof(char16_t) * MAX_AUX_SENSOR_NAME_LEN);
+
+			for (int j = 0; aligned_sensor_name[j] != 0x0000; j++) {
+				aligned_sensor_name[j] = sys_cpu_to_be16(aligned_sensor_name[j]);
 			}
 
 			char temp_name[MAX_AUX_SENSOR_NAME_LEN] = { 0 };
 
 			// Convert the char16_t string to UTF-8
-			char16_to_char(temp_cfg.sensorName, temp_name, max_length);
+			char16_to_char(aligned_sensor_name, temp_name, max_length);
 
 			char temp_buff[MAX_AUX_SENSOR_NAME_LEN] = { 0 };
 			char symbol[] = "_";
 
-			char16_t *temp_entity_name = (char16_t *)malloc(
-				strlen16(entity_auxiliary_names_table[0].entityName) *
-				(sizeof(char16_t) + 1));
+			// Create a properly aligned copy of entityName
+			char16_t aligned_entity_name[MAX_AUX_SENSOR_NAME_LEN];
+			memcpy(aligned_entity_name, entity_auxiliary_names_table[0].entityName,
+			       sizeof(char16_t) * MAX_AUX_SENSOR_NAME_LEN);
 
-			strcpy16(temp_entity_name, entity_auxiliary_names_table[0].entityName);
+			size_t entity_name_len = 0;
+			while (aligned_entity_name[entity_name_len] != 0) {
+				entity_name_len++;
+			}
+
+			char16_t *temp_entity_name =
+				(char16_t *)malloc((entity_name_len + 1) * sizeof(char16_t));
+
+			memcpy(temp_entity_name, aligned_entity_name,
+			       sizeof(char16_t) * (entity_name_len + 1));
 
 			ch16_strcat_char(temp_entity_name);
 

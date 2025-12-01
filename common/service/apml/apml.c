@@ -19,7 +19,7 @@
 #include "hal_i2c.h"
 #include "apml.h"
 #include "power_status.h"
-#include <logging/log.h>
+#include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "plat_def.h"
 
