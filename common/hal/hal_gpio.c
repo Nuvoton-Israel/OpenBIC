@@ -407,7 +407,7 @@ int gpio_init(const struct device *args)
 	for (i = 0; i < ARRAY_SIZE(gpio_dev_str); i++)
 		LOG_INF("gpio_dev_str[%d]: %s", i, gpio_dev_str[i]);
 
-	for (i = 0; i < TOTAL_GPIO_NUM; i++) {
+	for (i = 0; i < TOTAL_GPIO_NUM; i++) {		
 		if (gpio_cfg[i].is_init == ENABLE) {
 			if ((gpio_cfg[i].is_latch == ENABLE) && !is_ac_lost()) {
 				continue;
@@ -415,11 +415,14 @@ int gpio_init(const struct device *args)
 			if (gpio_cfg[i].chip == CHIP_GPIO) {
 				gpio_group = gpio_cfg[i].number / GPIO_GROUP_SIZE;
 				gpio_group_index = gpio_cfg[i].number % GPIO_GROUP_SIZE;
-
+				
 				if (!dev_gpio[gpio_group]) {
 					LOG_ERR("Invalid gpio group %d", gpio_group);
 					continue;
 				}
+
+				LOG_INF("-- set gpio%x%d %s", gpio_group, gpio_group_index,
+					(gpio_cfg[i].direction == GPIO_INPUT ? "input" : "output"));
 
 				switch (gpio_cfg[i].direction) {
 				case GPIO_INPUT:

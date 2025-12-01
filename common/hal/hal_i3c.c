@@ -16,6 +16,10 @@
 
 #include "hal_i3c.h"
 
+#include <stdint.h>
+#include <zephyr/drivers/i3c/target_device.h>
+#include <zephyr/drivers/i3c/ibi.h>
+#include <zephyr/drivers/i3c/i3c_npcm.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -23,35 +27,51 @@
 #include <zephyr/logging/log.h>
 #include "libutil.h"
 
+#define DBG_I3C_DISABLE 0
+
 LOG_MODULE_REGISTER(hal_i3c);
+struct i3c_target_payload {
+	int size;
+	void *buf;
+};
 
 const struct device *dev_i3c[I3C_MAX_NUM];
-// static const struct device *dev_i3c_smq[I3C_MAX_NUM];
-// struct i3c_device_desc i3c_desc_table[I3C_MAX_NUM];
-// static i3c_ibi_dev i3c_ibi_dev_table[I3C_MAX_NUM];
-int i3c_desc_count = 0;
+#if (DBG_I3C_DISABLE == 0)
+static const struct device *dev_i3c_smq[I3C_MAX_NUM];
+#if 0
+struct i3c_device_desc i3c_desc_table[I3C_MAX_NUM];
+#endif
+i3c_ibi_dev i3c_ibi_dev_table[I3C_MAX_NUM];
+struct i3c_target_config i3c_target_config_table[I3C_MAX_NUM];
+#endif
 struct k_mutex mutex_dev[I3C_MAX_NUM];
 
-#if 0
-int i3c_slave_mqueue_read(const struct device *dev, uint8_t *dest, int budget);
-int i3c_slave_mqueue_write(const struct device *dev, uint8_t *src, int size);
-
+#if (DBG_I3C_DISABLE == 0)
 static struct i3c_device_desc *find_matching_desc(const struct device *dev, uint8_t desc_addr,
-					       int *pos)
+						  int *pos)
 {
 	CHECK_NULL_ARG_WITH_RETURN(dev, NULL);
+	if (desc_addr == 0) {
+		return NULL;
+	}
 
-	struct i3c_device_desc *desc = NULL;
-	int i = 0;
+	struct i3c_driver_config *config;
+	uint8_t i;
 
-	for (i = 0; i < I3C_MAX_NUM; i++) {
-		desc = &i3c_desc_table[i];
-		if ((desc->bus == dev) && (desc->dynamic_addr == desc_addr)) {
-			if (pos == NULL) {
-				return desc;
+	config = (struct i3c_driver_config *)dev->config;
+	for (i = 0; i < config->dev_list.num_i3c; i++) {
+		/* look for a device with the same address */
+		if (config->dev_list.i3c[i].static_addr == desc_addr) {
+			if (pos != NULL) {
+				*pos = i;
 			}
-			*pos = i;
-			return desc;
+			return &config->dev_list.i3c[i];
+		}
+		else if (config->dev_list.i3c[i].dynamic_addr == desc_addr) {
+			if (pos != NULL) {
+				*pos = i;
+			}
+			return &config->dev_list.i3c[i];
 		}
 	}
 
@@ -67,7 +87,6 @@ static struct i3c_device_desc *find_matching_desc(const struct device *dev, uint
 int i3c_smq_read(I3C_MSG *msg)
 {
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
-
 	if (!dev_i3c[msg->bus]) {
 		return -ENODEV;
 	}
@@ -78,8 +97,23 @@ int i3c_smq_read(I3C_MSG *msg)
 		return -1;
 	}
 
+	// int pos = 0;
+	// struct i3c_device_desc *desc;
+	// desc = find_matching_desc(dev_i3c[msg->bus], i3c_target_config_table[msg->bus].address, &pos);
+	// if (desc == NULL) {
+	// 	LOG_INF("addr 0x%x not found", msg->target_addr);
+	// 	k_mutex_unlock(&mutex_dev[msg->bus]);
+	// 	return -ret;
+	// }
+
+	// msg->rx_len = i3c_read(desc, &msg->data[0], I3C_MAX_DATA_SIZE);
+	// if (msg->rx_len == 0) {
+	// 	k_mutex_unlock(&mutex_dev[msg->bus]);
+	// 	return -ENODATA;
+	// }
+
 	msg->rx_len =
-		i3c_slave_mqueue_read(dev_i3c_smq[msg->bus], &msg->data[0], I3C_MAX_DATA_SIZE);
+		i3c_target_mqueue_read(dev_i3c_smq[msg->bus], &msg->data[0], I3C_MAX_DATA_SIZE);
 	if (msg->rx_len == 0) {
 		k_mutex_unlock(&mutex_dev[msg->bus]);
 		return -ENODATA;
@@ -110,7 +144,18 @@ int i3c_smq_write(I3C_MSG *msg)
 		LOG_ERR("Failed to lock the mutex(%d), %s", ret, __func__);
 		return -1;
 	}
-	ret = i3c_slave_mqueue_write(dev_i3c_smq[msg->bus], &msg->data[0], msg->tx_len);
+
+	// int pos = 0;
+	// struct i3c_device_desc *desc;
+	// desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
+	// if (desc == NULL) {
+	// 	LOG_INF("addr 0x%x not found", msg->target_addr);
+	// 	k_mutex_unlock(&mutex_dev[msg->bus]);
+	// 	return -ret;
+	// }
+
+	// ret = i3c_write(desc, &msg->data[0], msg->tx_len);
+	ret = i3c_target_mqueue_read(dev_i3c_smq[msg->bus], &msg->data[0], msg->tx_len);
 	k_mutex_unlock(&mutex_dev[msg->bus]);
 
 	if (ret < 0) {
@@ -133,8 +178,8 @@ __weak int i3c_attach(I3C_MSG *msg)
 {
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
 
-	int ret = 0, pos = 0;
-	struct i3c_device_desc *desc = NULL;
+	int ret = 0;
+	struct i3c_target_config *cfg;
 
 	if (!dev_i3c[msg->bus]) {
 		LOG_ERR("Failed to attach address 0x%x due to undefined bus%u", msg->target_addr,
@@ -148,22 +193,11 @@ __weak int i3c_attach(I3C_MSG *msg)
 		return -1;
 	}
 
-	desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
-	if (desc != NULL) {
-		LOG_INF("addr 0x%x already attach", msg->target_addr);
-		k_mutex_unlock(&mutex_dev[msg->bus]);
-		return -ret;
-	}
+	cfg = &i3c_target_config_table[msg->bus];
+	cfg->address = msg->target_addr;
 
-	desc = &i3c_desc_table[i3c_desc_count];
-	desc->info.assigned_dynamic_addr = msg->target_addr;
-	desc->static_addr = desc->info.assigned_dynamic_addr;
-	desc->info.i2c_mode = 0;
-
-	ret = i3c_master_attach_device(dev_i3c[msg->bus], desc);
-	if (ret == 0) {
-		i3c_desc_count++;
-	} else {
+	ret = i3c_target_register(dev_i3c[msg->bus], cfg);
+	if (ret != 0) {
 		LOG_ERR("Failed to attach address 0x%x, ret: %d", msg->target_addr, ret);
 	}
 
@@ -175,8 +209,8 @@ __weak int i3c_detach(I3C_MSG *msg)
 {
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
 
-	int ret = 0, pos = 0, i;
-	struct i3c_device_desc *desc;
+	int ret = 0;
+	struct i3c_target_config *cfg;
 
 	if (!dev_i3c[msg->bus]) {
 		LOG_ERR("Failed to detach address 0x%x due to undefined bus%u", msg->target_addr,
@@ -190,24 +224,15 @@ __weak int i3c_detach(I3C_MSG *msg)
 		return -1;
 	}
 
-	desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
-	if (desc == NULL) {
-		LOG_ERR("Failed to detach address 0x%x due to unknown address", msg->target_addr);
-		k_mutex_unlock(&mutex_dev[msg->bus]);
-		return -ENODEV;
-	}
+	cfg = &i3c_target_config_table[msg->bus];
+	cfg->address = msg->target_addr;
 
-	ret = i3c_master_detach_device(dev_i3c[msg->bus], desc);
+	ret = i3c_target_unregister(dev_i3c[msg->bus], cfg);
 	if (ret != 0) {
 		LOG_ERR("Failed to detach address 0x%x, ret: %d", msg->target_addr, ret);
 		k_mutex_unlock(&mutex_dev[msg->bus]);
 		return -ret;
 	}
-
-	for (i = pos; i < i3c_desc_count; i++) {
-		i3c_desc_table[i] = i3c_desc_table[i + 1];
-	}
-	i3c_desc_count--;
 
 	k_mutex_unlock(&mutex_dev[msg->bus]);
 	return -ret;
@@ -230,23 +255,27 @@ int i3c_brocast_ccc(I3C_MSG *msg, uint8_t ccc_id, uint8_t ccc_addr)
 		return -1;
 	}
 
-	struct i3c_ccc_cmd ccc;
+	struct i3c_ccc_payload ccc_payload;
+	struct i3c_ccc_target_payload ccc_tgt_payload;
 
-	memset(&ccc, 0, sizeof(struct i3c_ccc_cmd));
-	ccc.addr = ccc_addr;
-	ccc.id = ccc_id;
-	ccc.rnw = I3C_WRITE_CMD;
-	ccc.payload.data = &msg->data;
-	ccc.payload.length = 0;
+	ccc_tgt_payload.addr = ccc_addr;
+	ccc_tgt_payload.rnw = I3C_WRITE_CMD;
+	ccc_tgt_payload.data = &msg->data[0];
+	ccc_tgt_payload.data_len = 0;
 
-	ret = i3c_master_send_ccc(dev_i3c[msg->bus], &ccc);
+	memset(&ccc_payload, 0, sizeof(ccc_payload));
+	ccc_payload.ccc.id = ccc_id;
+	ccc_payload.targets.payloads = &ccc_tgt_payload;
+	ccc_payload.targets.num_targets = 1;
+	
+	ret = i3c_do_ccc(dev_i3c[msg->bus], &ccc_payload);
 	if (ret != 0) {
 		LOG_ERR("Failed to broadcast ccc 0x%x to addresses 0x%x bus%u, ret%d", ccc_id,
 			ccc_addr, msg->bus, ret);
 	}
 
 	k_mutex_unlock(&mutex_dev[msg->bus]);
-	return -ret;
+	return ret;
 }
 
 int bic_i3c_transfer(I3C_MSG *msg)
@@ -259,9 +288,9 @@ int bic_i3c_transfer(I3C_MSG *msg)
 		return -ENODEV;
 	}
 
-	int ret = 0, *pos = NULL;
+	int ret = 0, pos = 0;
 	struct i3c_device_desc *desc;
-	struct i3c_priv_xfer xfer_data[I3C_MAX_BUFFER_COUNT];
+	struct i3c_msg xfer[I3C_MAX_BUFFER_COUNT];
 
 	ret = k_mutex_lock(&mutex_dev[msg->bus], K_MSEC(2000));
 	if (ret) {
@@ -269,7 +298,7 @@ int bic_i3c_transfer(I3C_MSG *msg)
 		return -1;
 	}
 
-	desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, pos);
+	desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
 	if (desc == NULL) {
 		LOG_ERR("Failed to transfer messages to address 0x%x due to unknown address",
 			msg->target_addr);
@@ -277,21 +306,49 @@ int bic_i3c_transfer(I3C_MSG *msg)
 		return -ENODEV;
 	}
 
-	xfer_data[0].rnw = I3C_WRITE_CMD;
-	xfer_data[0].len = msg->tx_len;
-	xfer_data[0].data.out = &msg->data;
+	xfer[0].buf = (uint8_t *)&msg->data[0];
+	xfer[0].len = msg->tx_len;
+	xfer[0].flags = I3C_MSG_WRITE;
 
-	xfer_data[1].rnw = I3C_READ_CMD;
-	xfer_data[1].len = msg->rx_len;
-	xfer_data[1].data.in = &msg->data;
+	xfer[1].buf = (uint8_t *)&msg->data[0];
+	xfer[1].len = msg->rx_len;
+	xfer[1].flags = I3C_MSG_RESTART | I3C_MSG_READ | I3C_MSG_STOP;
 
-	ret = i3c_master_priv_xfer(desc, xfer_data, 2);
+	ret = i3c_transfer(desc, xfer, I3C_MAX_BUFFER_COUNT);
 	if (ret != 0) {
 		LOG_ERR("Failed to transfer messages to addr 0x%x, ret: %d", msg->target_addr, ret);
 	}
 
 	k_mutex_unlock(&mutex_dev[msg->bus]);
-	return -ret;
+	return ret;
+}
+
+/**
+ * @brief data read for the JESD compliant devices
+ * @param target the JESD compliant device
+ * @param addr the address buffer
+ * @param addr_size size of the address buffer in byte
+ * @param data buffer to store the read data
+ * @param data_size size of the read data in byte
+ * @return 0 if success
+ */
+int i3c_jesd403_read(struct i3c_device_desc *target, uint8_t *addr, int addr_size, uint8_t *data,
+		     int data_size)
+{
+	__ASSERT(target->bus, "Unregistered device\n");
+	__ASSERT(!target->info.i2c_mode, "Not I3C device\n\n");
+
+	struct i3c_msg xfer[I3C_MAX_BUFFER_COUNT];
+
+	xfer[0].buf = addr;
+	xfer[0].len = addr_size;
+	xfer[0].flags = I3C_MSG_WRITE;
+
+	xfer[1].buf = data;
+	xfer[1].len = data_size;
+	xfer[1].flags = I3C_MSG_RESTART | I3C_MSG_READ | I3C_MSG_STOP;
+
+	return i3c_transfer(target, xfer, I3C_MAX_BUFFER_COUNT);
 }
 
 int i3c_spd_reg_read(I3C_MSG *msg, bool is_nvm)
@@ -304,7 +361,7 @@ int i3c_spd_reg_read(I3C_MSG *msg, bool is_nvm)
 		return -ENODEV;
 	}
 
-	int ret = 0, *pos = NULL;
+	int ret = 0, pos = 0;
 	struct i3c_device_desc *desc;
 	uint8_t addr = (msg->data[1] << 8 | msg->data[0]) % 64;
 	uint8_t block_addr = (msg->data[1] << 8 | msg->data[0]) / 64;
@@ -323,7 +380,7 @@ int i3c_spd_reg_read(I3C_MSG *msg, bool is_nvm)
 		return -1;
 	}
 
-	desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, pos);
+	desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
 	if (desc == NULL) {
 		LOG_ERR("Failed to transfer messages to address 0x%x due to unknown address",
 			msg->target_addr);
@@ -351,9 +408,9 @@ __weak int i3c_controller_write(I3C_MSG *msg)
 		return -1;
 	}
 
-	int *pos = NULL;
+	int pos = 0;
 	struct i3c_device_desc *target;
-	target = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, pos);
+	target = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
 	if (target == NULL) {
 		LOG_ERR("Failed to write messages to address 0x%x due to unknown address",
 			msg->target_addr);
@@ -361,13 +418,13 @@ __weak int i3c_controller_write(I3C_MSG *msg)
 		return -ENODEV;
 	}
 
-	struct i3c_priv_xfer xfer[1];
+	struct i3c_msg xfer[1];
 
-	xfer[0].rnw = I3C_WRITE_CMD;
+	xfer[0].buf = &msg->data[0];
 	xfer[0].len = msg->tx_len;
-	xfer[0].data.out = &msg->data;
+	xfer[0].flags = I3C_MSG_WRITE | I3C_MSG_STOP;
 
-	ret = i3c_master_priv_xfer(target, xfer, 1);
+	ret = i3c_transfer(target, xfer, 1);
 	if (ret != 0) {
 		LOG_ERR("Failed to write messages to bus 0x%d addr 0x%x, ret: %d", msg->bus,
 			msg->target_addr, ret);
@@ -401,14 +458,18 @@ int i3c_set_pid(I3C_MSG *msg, uint16_t slot_pid)
 		return false;
 	}
 
-	ret = i3c_set_pid_extra_info(target, slot_pid);
-	if (ret != 0) {
-		LOG_ERR("Failed to set pid to bus 0x%d, ret: %d", msg->bus, ret);
-		k_mutex_unlock(&mutex_dev[msg->bus]);
-		return false;
-	}
+	/* TODO: check pid runtime config is supported. */
+	// ret = i3c_set_pid_extra_info(target, slot_pid);
+	// if (ret != 0) {
+	// 	LOG_ERR("Failed to set pid to bus 0x%d, ret: %d", msg->bus, ret);
+	// 	k_mutex_unlock(&mutex_dev[msg->bus]);
+	// 	return false;
+	// }
 
-	ret = i3c_slave_hj_req(target);
+	struct i3c_ibi req;
+	req.ibi_type = I3C_IBI_HOTJOIN;
+	
+	ret = i3c_ibi_raise(target, &req);
 	if (ret != 0) {
 		LOG_ERR("Failed to sends Hot-join request,ret: %d", ret);
 		k_mutex_unlock(&mutex_dev[msg->bus]);
@@ -447,6 +508,7 @@ void util_init_i3c(void)
 	dev_i3c[7] = DEVICE_DT_GET(DT_NODELABEL(i3c8));
 #endif
 
+#if 1
 #ifdef DEV_I3CSMQ_0
 	dev_i3c_smq[0] = DEVICE_DT_GET(DT_NODELABEL(i3c1_smq));
 #endif
@@ -471,6 +533,7 @@ void util_init_i3c(void)
 #ifdef DEV_I3CSMQ_7
 	dev_i3c_smq[7] = DEVICE_DT_GET(DT_NODELABEL(i3c8_smq));
 #endif
+#endif
 	for (int i = 0; i <= I3C_MAX_NUM; ++i) {
 		if (k_mutex_init(&mutex_dev[i])) {
 			LOG_ERR("Mutex %d init error.", i);
@@ -478,57 +541,30 @@ void util_init_i3c(void)
 	}
 }
 
-#if 0
-static int get_bus_id(struct i3c_device_desc *desc)
+#if (DBG_I3C_DISABLE == 0)
+__weak int i3c_get_bus(struct i3c_device_desc *target)
 {
-	char i3c_dev_name[I3C_DEV_STR_LEN] = { 0 };
-	const char delim[2] = "_";
-	char *saveptr = NULL;
-	char *substr = NULL;
-	int bus_id;
-
-	strncpy(i3c_dev_name, desc->bus->name, I3C_DEV_STR_LEN);
-
-	substr = strtok_r(i3c_dev_name, delim, &saveptr);
-	substr = strtok_r(NULL, delim, &saveptr);
-
-	bus_id = atoi(substr);
-	if (bus_id > I3C_MAX_NUM) {
-		LOG_ERR("bus id out of range, bus = %d", bus_id);
-		return -1;
-	}
-
-	return bus_id;
-}
-
-static int find_dev_i3c_idx(struct i3c_device_desc *desc)
-{
-	int bus_id = get_bus_id(desc);
-	if (bus_id < 0) {
-		return -1;
-	}
-
-	int i = 0;
-	struct i3c_device_desc *desc_ptr = NULL;
-	for (i = 0; i < i3c_desc_count; i++) {
-		desc_ptr = &i3c_desc_table[i];
-
-		int table_bus_id = get_bus_id(desc_ptr);
-		if (table_bus_id < 0) {
-			return -1;
-		}
-
-		if ((table_bus_id == bus_id) &&
-		    (desc->info.dynamic_addr == desc_ptr->info.dynamic_addr)) {
-			return i;
-		}
-	}
-
-	LOG_ERR("Not found id in i3c table");
-
 	return -1;
 }
 
+static int i3c_ibi_cb(struct i3c_device_desc *target, struct i3c_ibi_payload *payload)
+{
+	CHECK_NULL_ARG_WITH_RETURN(payload, -EINVAL);
+
+	int idx = i3c_get_bus(target);
+	if (idx <= 0) {
+		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
+	}
+	
+	i3c_ibi_dev_table[idx].i3c_payload.payload_len = I3C_MAX_DATA_SIZE;
+	memcpy(i3c_ibi_dev_table[idx].i3c_payload.payload, payload->payload, payload->payload_len);
+
+	k_sem_give(&i3c_ibi_dev_table[idx].ibi_complete);
+
+	return 0;
+}
+
+#if 0
 static struct i3c_ibi_payload *ibi_write_requested(struct i3c_device_desc *desc)
 {
 	int idx = find_dev_i3c_idx(desc);
@@ -555,7 +591,9 @@ static struct i3c_ibi_callbacks i3c_ibi_def_callbacks = {
 	.write_requested = ibi_write_requested,
 	.write_done = ibi_write_done,
 };
+#endif
 
+#if 1
 __weak int i3c_controller_ibi_init(I3C_MSG *msg)
 {
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
@@ -581,54 +619,63 @@ __weak int i3c_controller_ibi_init(I3C_MSG *msg)
 		return -ENODEV;
 	}
 
-	int idx = find_dev_i3c_idx(target);
+	/* Register ibi callback */
+	target->ibi_cb = i3c_ibi_cb;
+
+	int idx = i3c_get_bus(target);
 	if (idx < 0) {
 		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
 	}
 
 	k_sem_init(&i3c_ibi_dev_table[idx].ibi_complete, 0, 1);
 
-	ret = i3c_master_send_rstdaa(dev_i3c[msg->bus]);
-	if (ret) {
-		LOG_ERR("Failed to send rstdaa");
-	}
+	// ret = i3c_ccc_do_rstdaa_all(dev_i3c[msg->bus]);
+	// if (ret) {
+	// 	LOG_ERR("Failed to send rstdaa");
+	// }
 
-	ret = i3c_master_send_rstdaa(dev_i3c[msg->bus]);
-	if (ret) {
-		LOG_ERR("Failed to 2nd send rstdaa");
-	}
+	// ret = i3c_ccc_do_rstdaa_all(dev_i3c[msg->bus]);
+	// if (ret) {
+	// 	LOG_ERR("Failed to 2nd send rstdaa");
+	// }
 
-	ret = i3c_master_send_aasa(dev_i3c[msg->bus]);
-	if (ret) {
-		LOG_ERR("Failed to send aasa");
-	}
+	// I3C_MSG i3c_msg = { 0 };
+	// i3c_msg.bus = msg->bus;
+	// i3c_msg.data =NULL;
+	// ret = i3c_brocast_ccc(&i3c_msg, I3C_CCC_SETAASA, I3C_BROADCAST_ADDR);
+	// if (ret) {
+	// 	LOG_ERR("Failed to send aasa");
+	// }
 
-	ret = i3c_master_send_getpid(dev_i3c[msg->bus], target->info.dynamic_addr,
-				     &target->info.pid);
-	if (ret) {
-		LOG_ERR("Failed to get pid");
-	}
+	// struct i3c_ccc_getpid pid;
+	// ret = i3c_ccc_do_getpid(target, &pid);
+	// ret = i3c_master_send_getpid(dev_i3c[msg->bus], target->info.dynamic_addr,
+	// 			     &target->info.pid);
+	// if (ret) {
+	// 	LOG_ERR("Failed to get pid");
+	// }
 
-	ret = i3c_master_send_getbcr(dev_i3c[msg->bus], target->info.dynamic_addr,
-				     &target->info.bcr);
-	if (ret) {
-		LOG_ERR("Failed to get bcr");
-	}
+	// ret = i3c_master_send_getbcr(dev_i3c[msg->bus], target->info.dynamic_addr,
+	// 			     &target->info.bcr);
+	// if (ret) {
+	// 	LOG_ERR("Failed to get bcr");
+	// }
 
-	ret = i3c_master_request_ibi(target, &i3c_ibi_def_callbacks);
-	if (ret != 0) {
-		LOG_ERR("Failed to request SIR, bus = %x, addr = %u", msg->target_addr, msg->bus);
-	}
+	// ret = i3c_master_request_ibi(target, &i3c_ibi_def_callbacks);
+	// if (ret != 0) {
+	// 	LOG_ERR("Failed to request SIR, bus = %x, addr = %u", msg->target_addr, msg->bus);
+	// }
 
-	ret = i3c_master_enable_ibi(target);
-	if (ret != 0) {
-		LOG_ERR("Failed to enable SIR, bus = %x, addr = %u", msg->target_addr, msg->bus);
-	}
+	// ret = i3c_master_enable_ibi(target);
+	// if (ret != 0) {
+	// 	LOG_ERR("Failed to enable SIR, bus = %x, addr = %u", msg->target_addr, msg->bus);
+	// }
 
 	k_mutex_unlock(&mutex_dev[msg->bus]);
 
 	return -ret;
 }
+#endif
 
 __weak int i3c_controller_ibi_read(I3C_MSG *msg)
 {
@@ -648,7 +695,7 @@ __weak int i3c_controller_ibi_read(I3C_MSG *msg)
 		return -ENODEV;
 	}
 
-	int idx = find_dev_i3c_idx(target);
+	int idx = i3c_get_bus(target);
 	if (idx < 0) {
 		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
 	}
@@ -660,31 +707,32 @@ __weak int i3c_controller_ibi_read(I3C_MSG *msg)
 	k_sem_init(&i3c_ibi_dev_table[idx].ibi_complete, 0, 1);
 
 	/* check result: first byte (MDB) shall match the DT property mandatory-data-byte */
-	if (IS_MDB_PENDING_READ_NOTIFY(i3c_ibi_dev_table[idx].data_rx[0])) {
-		struct i3c_priv_xfer xfer;
-
-		/* initiate a private read transfer to read the pending data */
-		xfer.rnw = 1;
-		xfer.len = IBI_PAYLOAD_SIZE;
-		xfer.data.in = i3c_ibi_dev_table[idx].data_rx;
+	if (IS_MDB_PENDING_READ_NOTIFY(i3c_ibi_dev_table[idx].i3c_payload.payload[0])) {
 		k_yield();
 		int ret = k_mutex_lock(&mutex_dev[msg->bus], K_MSEC(2000));
 		if (ret) {
 			LOG_ERR("Failed to lock the mutex(%d), %s", ret, __func__);
 			return -1;
 		}
-		ret = i3c_master_priv_xfer(target, &xfer, 1);
-		if (ret) {
-			LOG_ERR("ibi read failed. ret = %d", ret);
-		}
-		msg->rx_len = xfer.len;
-		memcpy(msg->data, i3c_ibi_dev_table[idx].data_rx, IBI_PAYLOAD_SIZE);
+
+		/* initiate a private read transfer to read the pending data */
+		struct i3c_msg xfer[1];
+
+		xfer[0].buf = (uint8_t *)i3c_ibi_dev_table[idx].i3c_payload.payload;
+		xfer[0].len = IBI_PAYLOAD_SIZE;
+		xfer[0].flags = I3C_MSG_READ | I3C_MSG_STOP;
+	
+		i3c_transfer(target, xfer, 1);
+
+		msg->rx_len = xfer[0].len;
+		memcpy(msg->data, i3c_ibi_dev_table[idx].i3c_payload.payload, IBI_PAYLOAD_SIZE);
 		k_mutex_unlock(&mutex_dev[msg->bus]);
 	}
 
 	return msg->rx_len;
 }
 
+#if 0
 int i3c_target_set_address(I3C_MSG *msg)
 {
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
@@ -709,30 +757,33 @@ int i3c_target_set_address(I3C_MSG *msg)
 	k_mutex_unlock(&mutex_dev[msg->bus]);
 	return 0;
 }
+#endif
 
 int i3c_target_get_dynamic_address(I3C_MSG *msg, uint8_t *dynamic_addr)
 {
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
-	CHECK_NULL_ARG_WITH_RETURN(dynamic_addr, -EINVAL);
 
 	if (!dev_i3c[msg->bus]) {
 		return -ENODEV;
 	}
-
+	
 	int ret = k_mutex_lock(&mutex_dev[msg->bus], K_MSEC(2000));
 	if (ret) {
 		LOG_ERR("Failed to lock the mutex(%d), %s", ret, __func__);
 		return -1;
 	}
 
-	ret = i3c_slave_get_dynamic_addr(dev_i3c[msg->bus], dynamic_addr);
-	if (ret != 0) {
-		LOG_ERR("Failed to get address for I3C bus: %x, ret: %d", msg->bus, ret);
+	int pos = 0;
+	struct i3c_device_desc *desc;
+	desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
+	if (desc == NULL) {
+		LOG_INF("addr 0x%x not found", msg->target_addr);
 		k_mutex_unlock(&mutex_dev[msg->bus]);
-		return -1;
+		return -ret;
 	}
 
-	k_mutex_unlock(&mutex_dev[msg->bus]);
+	*dynamic_addr = desc->dynamic_addr;
+
 	return 0;
 }
 

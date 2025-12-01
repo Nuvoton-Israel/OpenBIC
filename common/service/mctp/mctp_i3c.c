@@ -25,6 +25,7 @@
 #include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "hal_i3c.h"
+#include <zephyr/sys/crc.h>
 
 LOG_MODULE_REGISTER(mctp_i3c);
 

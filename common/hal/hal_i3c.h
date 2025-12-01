@@ -17,6 +17,7 @@
 #ifndef HAL_I3C_H
 #define HAL_I3C_H
 
+#include "zephyr/toolchain.h"
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/i3c.h>
 
@@ -88,7 +89,7 @@
 #define DEV_I3CSMQ(n) DEV_I3CSMQ_##n
 
 #define I3C_MAX_NUM 8
-#define I3C_MAX_DATA_SIZE 256
+#define I3C_MAX_DATA_SIZE CONFIG_I3C_IBI_MAX_PAYLOAD_SIZE
 #define I3C_DEBUG 0
 #define I3C_SMQ_SUCCESS 0
 #define I3C_MAX_BUFFER_COUNT 2
@@ -102,6 +103,16 @@ enum I3C_WRITE_READ_CMD {
 	I3C_READ_CMD,
 };
 
+/* MIPI I3C MDB definition: see https://www.mipi.org/MIPI_I3C_mandatory_data_byte_values_public */
+#define IBI_MDB_ID(grp, id)		((((grp) << 5) & GENMASK(7, 5)) | ((id) & GENMASK(4, 0)))
+#define IBI_MDB_GET_GRP(m)		(((m) & GENMASK(7, 5)) >> 5)
+#define IBI_MDB_GET_ID(m)		((m) & GENMASK(4, 0))
+
+#define IBI_MDB_GRP_PENDING_READ_NOTIF	0x5
+#define IS_MDB_PENDING_READ_NOTIFY(m)	(IBI_MDB_GET_GRP(m) == IBI_MDB_GRP_PENDING_READ_NOTIF)
+#define IBI_MDB_MIPI_DBGDATAREADY	IBI_MDB_ID(IBI_MDB_GRP_PENDING_READ_NOTIF, 0xd)
+#define IBI_MDB_MCTP			IBI_MDB_ID(IBI_MDB_GRP_PENDING_READ_NOTIF, 0xe)
+
 typedef struct _I3C_MSG_ {
 	uint8_t bus;
 	uint8_t target_addr;
@@ -111,7 +122,6 @@ typedef struct _I3C_MSG_ {
 } I3C_MSG;
 
 typedef struct _i3c_ibi_dev {
-	uint8_t data_rx[I3C_MAX_DATA_SIZE];
 	struct i3c_ibi_payload i3c_payload;
 	struct k_sem ibi_complete;
 } i3c_ibi_dev;
@@ -121,8 +131,8 @@ int i3c_mutex_lock(int bus);
 int i3c_mutex_unlock(int bus);
 int i3c_smq_read(I3C_MSG *msg);
 int i3c_smq_write(I3C_MSG *msg);
-int i3c_slave_mqueue_read(const struct device *dev, uint8_t *dest, int budget);
-int i3c_slave_mqueue_write(const struct device *dev, uint8_t *src, int size);
+int i3c_target_mqueue_read(const struct device *dev, uint8_t *dest, int budget);
+int i3c_target_mqueue_write(const struct device *dev, uint8_t *src, int size);
 
 __weak int i3c_attach(I3C_MSG *msg);
 __weak int i3c_detach(I3C_MSG *msg);
@@ -132,9 +142,13 @@ int i3c_spd_reg_read(I3C_MSG *msg, bool is_nvm);
 int i3c_set_pid(I3C_MSG *msg, uint16_t slot_pid);
 
 __weak int i3c_controller_write(I3C_MSG *msg);
+#if 1
 __weak int i3c_controller_ibi_init(I3C_MSG *msg);
+#endif
 __weak int i3c_controller_ibi_read(I3C_MSG *msg);
+#if 0
 int i3c_target_set_address(I3C_MSG *msg);
+#endif
 int i3c_target_get_dynamic_address(I3C_MSG *msg, uint8_t *dynamic_addr);
 
 __weak bool pal_get_slot_pid(uint16_t *pid);
