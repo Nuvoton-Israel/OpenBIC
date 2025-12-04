@@ -1,4 +1,4 @@
-Nuvoton NPCM400 Evaluation Board
+Nuvoton NPCM500 Evaluation Board
 
 ================
 
@@ -20,11 +20,11 @@ The documentation's [Getting Started Guide](https://docs.zephyrproject.org/lates
 ## Build OpenBIC project
 
 ```ruby
-west build -p always -b npcm400f_evb meta-facebook/yv35-npcm-test/
+west -z zephyr  build -p always -b npcm500_evb openbic/meta-nuvoton/smc-mn
 ```
 ## Flash Programing Tool
 
-NPCM400f support J-LINK falsh programming.
+NPCM500 support J-LINK falsh programming.
 
 Please copy [NUVOTON](https://github.com/Nuvoton-Israel/zephyr/tree/openbic-v2.6/boards/arm/npcm400f_evb/NUVOTON) folder to the following path based on your operating system.
 

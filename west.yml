@@ -1,28 +1,21 @@
 manifest:
   remotes:
-    - name: aspeed
-      url-base: https://github.com/AspeedTech-BMC
-    - name: nuvoton
-      url-base: https://github.com/Nuvoton-Israel
+    - name: ntc
+      url-base: https://github.com/nuvoton-CS00
 
   # Please add items below based on alphabetical order.
   # These dependencies may need updating if new features are added to the firmware.
   projects:
     - name: zephyr
-      remote: aspeed
+      remote: ntc
+      repo-path: zephyr
       path: zephyr
-      revision: 641ac3b4d956f2d237c109526c017fdee4715bfb
+      revision: 9643fa4a12496610d0011a3c76d236800094544b
       import: 
         name-allowlist:
           - cmsis
           - mcuboot
           - mbedtls
-
-    - name: zephyr_nuvoton
-      remote: nuvoton
-      repo-path: zephyr
-      path: zephyr_nuvoton
-      revision: openbic-v2.6.0.0
 
   self:
     path: openbic
