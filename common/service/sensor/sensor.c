@@ -150,13 +150,10 @@ const char *const sensor_type_name[] = {
 	sensor_name_to_num(tmp421)
 	sensor_name_to_num(bmr316)
 	sensor_name_to_num(lx6301)
-<<<<<<< HEAD
 	sensor_name_to_num(ads7830)
 	sensor_name_to_num(s54ss4p180pmdafc)
 	sensor_name_to_num(pex90144)
-=======
 	sensor_name_to_num(npcm4xx_adc)
->>>>>>> 43ee71a5 (smc-mn: enable pldm sensors)
 };
 // clang-format on
 
@@ -787,7 +784,6 @@ sensor_drive_api sensor_drive_tbl[] = {
 #else
 	SENSOR_DRIVE_TYPE_UNUSE(lx6301),
 #endif
-<<<<<<< HEAD
 #ifdef ENABLE_ADS7830
 	SENSOR_DRIVE_TYPE_INIT_MAP(ads7830),
 #else
@@ -809,9 +805,7 @@ sensor_drive_api sensor_drive_tbl[] = {
 	SENSOR_DRIVE_TYPE_UNUSE(octeon),
 #endif
 
-=======
 	SENSOR_DRIVE_TYPE_INIT_MAP(npcm4xx_adc)
->>>>>>> 43ee71a5 (smc-mn: enable pldm sensors)
 };
 
 static void init_sensor_num(void)

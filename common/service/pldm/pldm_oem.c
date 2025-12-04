@@ -26,7 +26,7 @@
 #include <zephyr/sys/slist.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/kernel.h>
-#include "drivers/rtc.h"
+#include <zephyr/drivers/rtc.h>
 
 #ifdef ENABLE_EVENT_TO_BMC
 #include "plat_mctp.h"

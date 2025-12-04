@@ -56,7 +56,7 @@
 #include "pcc.h"
 #include "hal_wdt.h"
 #include "pldm.h"
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 
 #define BIOS_UPDATE_MAX_OFFSET 0x4000000
 #ifndef BIC_UPDATE_MAX_OFFSET

@@ -17,6 +17,9 @@
 #ifndef _PLAT_LED_h
 #define _PLAT_LED_h
 
+struct k_timer;
+struct k_work;
+
 void lit_heartbeat_led(struct k_timer *timer);
 void lit_heartbeat_led_handler(struct k_work *work);
 

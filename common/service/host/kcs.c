@@ -595,7 +595,7 @@ static void kcs_read_task(void *arvg0, void *arvg1, void *arvg2)
 					LOG_ERR("kcs_read_task send to BMC fail");
 				}
 
-				uint8_t *kcs_buff;
+				SAFE_FREE(kcs_buff);
 				kcs_buff = malloc(3 + bridge_msg.data_len);
 				if (kcs_buff == NULL) {
 					LOG_ERR("Memory allocation failed");

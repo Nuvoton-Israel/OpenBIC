@@ -14,10 +14,9 @@
  * limitations under the License.
  */
 
-#include <zephyr.h>
+#include <zephyr/kernel.h>
 #include <stdio.h>
 #include <string.h>
-#include "cmsis_os.h"
 #include "hal_gpio.h"
 #include "plat_gpio.h"
 #include "plat_isr.h"

@@ -56,6 +56,24 @@ int spi_nor_re_init(const struct device *dev)
 	return 0;
 }
 
+static uint32_t flash_get_flash_size(const struct device *dev)
+{
+	const struct flash_parameters *params = flash_get_parameters(dev);
+	if (!params) {
+		return 0;
+	}
+	return flash_get_page_count(dev) * params->write_block_size;
+}
+
+static int spi_nor_config_4byte_mode(const struct device *dev, bool enable)
+{
+	/* This is a compatibility wrapper for NPCM flash drivers that may not
+	 * support 4-byte addressing mode configuration explicitly.
+	 * Return success as a no-op.
+	 */
+	return 0;
+}
+
 static int default_retry_count = FW_UPDATE_RETRY_MAX_COUNT;
 
 static struct {

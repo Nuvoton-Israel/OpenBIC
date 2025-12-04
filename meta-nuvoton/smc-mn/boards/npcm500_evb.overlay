@@ -9,7 +9,7 @@
 	current-speed = <115200>;
 
 	/* ESPI UARTB to COM port B(SINB SOUTB)*/
-	pinctrl-0 = <&pinctrl_sinoutb_default>;
+	//pinctrl-0 = <&pinctrl_sinoutb_default>;
 
 	/*EPSI UARTB to CR_UART2*/
 	//ext-loopback;
@@ -230,12 +230,4 @@
 &espi0 {
 	status = "okay";
 };
-<<<<<<< HEAD:meta-nuvoton/smc-mn/boards/npcm400f_evb.overlay
-
-
-&peci0 {
-	status = "disabled";
-};
-=======
 #endif
->>>>>>> 30808183 (Adapt code for Zephyr RTOS compatibility):meta-nuvoton/smc-mn/boards/npcm400_evb.overlay

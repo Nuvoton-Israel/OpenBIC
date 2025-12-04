@@ -27,6 +27,6 @@
 #define I2C_BUS4 3
 #define I2C_BUS5 4
 
-#define I2C_BUS_MAX_NUM 5
+#define I2C_BUS_MAX_NUM 16
 
 #endif
