@@ -199,7 +199,7 @@ static int pldm_sensor_access(const struct shell *shell, uint16_t thread_id,
 				shell,
 				"[0x%-2x] %-*s: %-18s | access[%c] | poll %4.2f(%4.2f) sec | %-21s | %c%5d.%03d",
 				sensor_id, name_width, sensor_name, sensor_type_name[type],
-				check_access, diff_time_float, poll_time_float,
+				check_access, (double)diff_time_float, (double)poll_time_float,
 				pldm_sensor_status_name[cache_status], sign, cache_reading.integer,
 				cache_reading.fraction);
 		} else {
@@ -209,7 +209,7 @@ static int pldm_sensor_access(const struct shell *shell, uint16_t thread_id,
 				shell,
 				"[0x%-2x] %-*s: %-18s | access[%c] | poll %4.2f(%4d) sec | %-21s | %c%5d.%03d",
 				sensor_id, name_width, sensor_name, sensor_type_name[type],
-				check_access, diff_time_float, poll_time_sec,
+				check_access, (double)diff_time_float, poll_time_sec,
 				pldm_sensor_status_name[cache_status], sign, cache_reading.integer,
 				cache_reading.fraction);
 		}
@@ -222,7 +222,7 @@ static int pldm_sensor_access(const struct shell *shell, uint16_t thread_id,
 				shell,
 				"[0x%-2x] %-*s: %-18s | access[%c] | poll %4.2f(%4.2f) sec | %-21s | na",
 				sensor_id, name_width, sensor_name, sensor_type_name[type],
-				check_access, diff_time_float, poll_time_float,
+				check_access, (double)diff_time_float, (double)poll_time_float,
 				pldm_sensor_status_name[cache_status]);
 		} else {
 			float diff_time_float = (float)diff_time_ms / 1000.0f;
@@ -231,7 +231,7 @@ static int pldm_sensor_access(const struct shell *shell, uint16_t thread_id,
 				shell,
 				"[0x%-2x] %-*s: %-18s | access[%c] | poll %4.2f(%4d) sec | %-21s | na",
 				sensor_id, name_width, sensor_name, sensor_type_name[type],
-				check_access, diff_time_float, poll_time_sec,
+				check_access, (double)diff_time_float, poll_time_sec,
 				pldm_sensor_status_name[cache_status]);
 		}
 	}
