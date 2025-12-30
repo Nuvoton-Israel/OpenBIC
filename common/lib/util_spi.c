@@ -85,21 +85,21 @@ static struct {
 	[DEVSPI_SPI1_CS0] = { "spi1_cs0", false }, [DEVSPI_SPI1_CS1] = { "spi1_cs1", false },
 	[DEVSPI_SPI2_CS0] = { "spi2_cs0", false }, [DEVSPI_SPI2_CS1] = { "spi2_cs1", false },
 
-#elif defined(CONFIG_SPI_NPCM_SPIM) || defined(CONFIG_SPI_NPCM_FIU) ||                       \
-	defined(CONFIG_SPIP_NPCM)
-#if defined(CONFIG_SPI_NPCM_SPIM)
-	[DEVSPI_FMC_CS0] = { "spi_spim0_cs0", true },
-#endif /* defined(CONFIG_SPI_NPCM_SPIM) */
+#elif defined(CONFIG_FLASH_NPCM_SPIM_QSPI) || defined(CONFIG_FLASH_NPCM_FIU_QSPI) ||                       \
+	defined(CONFIG_SPI_NPCM_SPIP)
+#if defined(CONFIG_FLASH_NPCM_SPIM_QSPI)
+	[DEVSPI_FMC_CS0] = { "w25q16@80000", true },
+#endif /* defined(CONFIG_FLASH_NPCM_SPIM_QSPI) */
 
-#if defined(CONFIG_SPI_NPCM_FIU)
-	[DEVSPI_SPI1_CS0] = { "spi_fiu0_cs0", false },
-	[DEVSPI_SPI1_CS1] = { "spi_fiu0_cs1", false },
-#endif /* defined(CONFIG_SPI_NPCM_FIU) */
+#if defined(CONFIG_FLASH_NPCM_FIU_QSPI)
+	[DEVSPI_SPI1_CS0] = { "w25q256jv@0", false },
+	[DEVSPI_SPI1_CS1] = { "w25q256jv@1", false },
+#endif /* defined(CONFIG_FLASH_NPCM_FIU_QSPI) */
 
-#if defined(CONFIG_SPIP_NPCM)
+#if defined(CONFIG_SPI_NPCM_SPIP)
 	[DEVSPI_SPI2_CS0] = { "spi_spip1_cs0", false },
 	[DEVSPI_SPI2_CS1] = { "spi_spip1_cs1", false },
-#endif /* defined(CONFIG_SPIP_NPCM) */
+#endif /* defined(CONFIG_SPI_NPCM_SPIP) */
 
 #else /* defined(CONFIG_SPI_ASPEED) */
 	[DEVSPI_FMC_CS0] = { "config_spi_not_set", true },
