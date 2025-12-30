@@ -74,15 +74,14 @@ static uint8_t set_thread_name(mctp *mctp_inst)
 		// 	 usb_conf->addr);
 		break;
 	case MCTP_MEDIUM_TYPE_SMBUS:
-		// LOG_DBG("medium_type: smbus");
-		// const mctp_smbus_conf *smbus_conf =
-		// 	(const mctp_smbus_conf *)&mctp_inst->medium_conf;
-		// snprintf(mctp_inst->mctp_rx_task_name, sizeof(mctp_inst->mctp_rx_task_name),
-		// 	 "mctprx_%02x_%02x_%02x", mctp_inst->medium_type, smbus_conf->bus,
-		// 	 smbus_conf->addr);
-		// snprintf(mctp_inst->mctp_tx_task_name, sizeof(mctp_inst->mctp_tx_task_name),
-		// 	 "mctptx_%02x_%02x_%02x", mctp_inst->medium_type, smbus_conf->bus,
-		// 	 smbus_conf->addr);
+		LOG_DBG("medium_type: smbus");
+		const mctp_smbus_conf *smbus_conf = (const mctp_smbus_conf *)&mctp_inst->medium_conf;
+		snprintf(mctp_inst->mctp_rx_task_name, sizeof(mctp_inst->mctp_rx_task_name),
+			 "mctprx_%02x_%02x_%02x", mctp_inst->medium_type, smbus_conf->bus,
+			 smbus_conf->addr);
+		snprintf(mctp_inst->mctp_tx_task_name, sizeof(mctp_inst->mctp_tx_task_name),
+			 "mctptx_%02x_%02x_%02x", mctp_inst->medium_type, smbus_conf->bus,
+			 smbus_conf->addr);
 		LOG_ERR("I2C init not implemented");
 		break;
 	case MCTP_MEDIUM_TYPE_CONTROLLER_I3C:
@@ -112,8 +111,7 @@ static uint8_t mctp_medium_init(mctp *mctp_inst, mctp_medium_conf medium_conf)
 	uint8_t ret = MCTP_ERROR;
 	switch (mctp_inst->medium_type) {
 	case MCTP_MEDIUM_TYPE_SMBUS:
-		// ret = mctp_smbus_init(mctp_inst, medium_conf);
-		LOG_ERR("I2C init not implemented");
+		ret = mctp_smbus_init(mctp_inst, medium_conf);
 		break;
 #ifdef ENABLE_MCTP_I3C
 	case MCTP_MEDIUM_TYPE_TARGET_I3C:
@@ -140,8 +138,7 @@ static uint8_t mctp_medium_deinit(mctp *mctp_inst)
 
 	switch (mctp_inst->medium_type) {
 	case MCTP_MEDIUM_TYPE_SMBUS:
-		// mctp_smbus_deinit(mctp_inst);
-		LOG_ERR("I2C init not implemented");
+		mctp_smbus_deinit(mctp_inst);
 		break;
 #ifdef ENABLE_MCTP_I3C
 	case MCTP_MEDIUM_TYPE_TARGET_I3C:
@@ -704,8 +701,7 @@ __weak int pal_find_bus_in_mctp_port(mctp_port *p)
 	int bus = -1;
 	switch (p->medium_type) {
 	case MCTP_MEDIUM_TYPE_SMBUS:
-		// bus = p->conf.smbus_conf.bus;
-		LOG_ERR("I2C init not implemented");
+		bus = p->conf.smbus_conf.bus;
 		break;
 	case MCTP_MEDIUM_TYPE_TARGET_I3C:
 	case MCTP_MEDIUM_TYPE_CONTROLLER_I3C:

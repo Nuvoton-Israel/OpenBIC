@@ -22,7 +22,8 @@
 
 &i2c1a {
 	clock-frequency = <I2C_BITRATE_STANDARD>;
-	status = "disabled";
+	label = "I2C_0";
+	status = "okay";
 };
 
 &i2c1b {
