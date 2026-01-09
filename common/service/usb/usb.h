@@ -17,7 +17,9 @@
 #ifndef USB_H
 #define USB_H
 
-#ifdef CONFIG_USB
+#include "plat_def.h"
+
+#ifdef ENABLE_USB
 
 #define DEBUG_USB 0
 #define USB_HANDLER_STACK_SIZE 2048

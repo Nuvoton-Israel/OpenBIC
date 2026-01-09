@@ -28,7 +28,7 @@
 
 LOG_MODULE_REGISTER(usb);
 
-#ifdef CONFIG_USB
+#ifdef ENABLE_USB
 
 RING_BUF_DECLARE(ringbuf, RING_BUF_SIZE);
 
