@@ -16,6 +16,7 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/espi.h>
+#include <zephyr/drivers/espi_npcm.h>
 #include <zephyr/drivers/flash.h>
 #include <zephyr/logging/log.h>
 #include <stdlib.h>
@@ -27,7 +28,6 @@
 #include "pldm_oem.h"
 #include "plat_mctp.h"
 
-#if 0
 LOG_MODULE_REGISTER(hal_edaf_npcm);
 #define safs_isr_STACK_SIZE 2048
 #define MAX_FLASH_ADDR 0x4000000
@@ -36,7 +36,7 @@ K_THREAD_STACK_DEFINE(safs_isr_thread, safs_isr_STACK_SIZE);
 static struct k_thread safs_isr_thread_handler;
 static struct k_sem get_safs_isr_sem;
 
-#if defined(ENABLE_FLASH_SAFS_MODE) || defined(CONFIG_ESPI_NPCM4XX_FLASH_SAFS_HW_MODE)
+#if defined(ENABLE_FLASH_SAFS_MODE) || defined(CONFIG_ESPI_NPCM_FLASH_SAFS_HW_MODE)
 static const struct device *shd_dev;
 #endif
 static const struct device *espi_dev;
@@ -46,7 +46,7 @@ uint32_t prefetch_len = 0;
 uint8_t prefetch_buf[ESPI_FLASH_BUF_SIZE] = {0};
 bool prefetch = false;
 
-bool pldm_send_flashrx_to_bmc(struct espi_npcm4xx_ioc *ioc, struct espi_npcm4xx_ioc *resp_ioc)
+bool pldm_send_flashrx_to_bmc(struct espi_npcm_ioc *ioc, struct espi_npcm_ioc *resp_ioc)
 {
 	pldm_msg msg = { 0 };
 	uint8_t bmc_bus = 0;
@@ -114,25 +114,22 @@ bool pldm_send_flashrx_to_bmc(struct espi_npcm4xx_ioc *ioc, struct espi_npcm4xx_
 static void safs_isr(void *arvg0, void *arvg1, void *arvg2)
 {
 	int rc;
-	struct espi_npcm4xx_ioc ioc = {0};
-	struct espi_npcm4xx_ioc resp_ioc = {0};
-	struct espi_flash_rwe *rwe_pkt = (struct espi_flash_rwe *)ioc.pkt;
+	struct espi_npcm_ioc ioc = {0};
+	struct espi_npcm_ioc resp_ioc = {0};
+	struct espi_flash_rwe *rwe_pkt;
 	uint32_t cyc, tag, len, addr;
 
 	while (1) {
 		k_sem_take(&get_safs_isr_sem, K_FOREVER);
 
-		rc = espi_npcm4xx_flash_get_rx(espi_dev, &ioc, true);
+		rc = espi_npcm_flash_get_rx(espi_dev, &ioc, true);
 		if (rc) {
 			printk("failed to get flash packet, rc=%d\n", rc);
 			continue;
 		}
 
-		if (ioc.pkt == NULL) {
-			LOG_ERR("ioc.pkt is NULL, skipping processing.");
-			continue;
-		}
-		addr = __bswap_32(rwe_pkt->addr_be);
+		rwe_pkt = (struct espi_flash_rwe *)ioc.pkt;
+		addr = BSWAP_32(rwe_pkt->addr_be);
 		cyc = rwe_pkt->cyc;
 		tag = rwe_pkt->tag;
 		len = (rwe_pkt->len_h << 8) | (rwe_pkt->len_l & 0xff);
@@ -142,7 +139,7 @@ static void safs_isr(void *arvg0, void *arvg1, void *arvg2)
 		resp_ioc.pkt[2] = tag << 4;
 		resp_ioc.pkt[3] = 0;
 
-#if defined(ENABLE_FLASH_SAFS_MODE) || defined(CONFIG_ESPI_NPCM4XX_FLASH_SAFS_HW_MODE)
+#if defined(ENABLE_FLASH_SAFS_MODE) || defined(CONFIG_ESPI_NPCM_FLASH_SAFS_HW_MODE)
 		if (ESPI_FLASH_READ_CYCLE_TYPE == cyc) {
 			rc = flash_read(shd_dev, addr, &resp_ioc.pkt[4], len);
 			if (rc != 0) {
@@ -248,7 +245,7 @@ static void safs_isr(void *arvg0, void *arvg1, void *arvg2)
 		}
 #endif
 #endif
-		rc = espi_npcm4xx_flash_put_tx(espi_dev, &resp_ioc);
+		rc = espi_npcm_flash_put_tx(espi_dev, &resp_ioc);
 		if (rc) {
 			printk("failed to tx flash packet, rc=%d\n", rc);
 			continue;
@@ -260,7 +257,7 @@ static void safs_isr(void *arvg0, void *arvg1, void *arvg2)
 /* Handler for EDAF flash access request from eSPI FLASH channel */
 static void flashrx_handler(const struct device *dev, struct espi_callback *cb, struct espi_event event)
 {
-	if (event.evt_type == ESPI_BUS_EVENT_FLASH_RECEIVED) {
+	if (event.evt_type == ESPI_BUS_SAF_NOTIFICATION) {
 		k_sem_give(&get_safs_isr_sem);
 	}
 }
@@ -268,22 +265,26 @@ static void flashrx_handler(const struct device *dev, struct espi_callback *cb, 
 bool edaf_npcm_init(void)
 {
 
-#if defined(ENABLE_FLASH_SAFS_MODE) || defined(CONFIG_ESPI_NPCM4XX_FLASH_SAFS_HW_MODE)
-#define FIU_SHD_FLASH			"spi_fiu0_cs1"
+#if defined(ENABLE_FLASH_SAFS_MODE) || defined(CONFIG_ESPI_NPCM_FLASH_SAFS_HW_MODE)
+#define FIU_SHD_FLASH			"ext_flash_shd"
 	char flash_name[0x20];
 
 
 	strncpy(flash_name, FIU_SHD_FLASH, sizeof(flash_name) -1);
 	flash_name[sizeof(flash_name) -1] = '\0';
-	shd_dev = device_get_binding(flash_name);
+	shd_dev = DEVICE_DT_GET(DT_NODELABEL(ext_flash_shd));
+	if (!shd_dev) {
+		LOG_ERR("failed to get shadow flash device");
+		return false;
+	}
 #endif
-	espi_dev = device_get_binding("ESPI_0");
+	espi_dev = DEVICE_DT_GET(DT_NODELABEL(espi0));
 	if (!espi_dev) {
 		LOG_ERR("failed to get espi device");
 		return false;
 	}
 
-	espi_init_callback(&flashrx_cb, flashrx_handler, ESPI_BUS_EVENT_FLASH_RECEIVED);
+	espi_init_callback(&flashrx_cb, flashrx_handler, ESPI_BUS_SAF_NOTIFICATION);
 
 	if (espi_add_callback(espi_dev, &flashrx_cb) < 0) {
 		LOG_ERR("failed to add espi callback function");
@@ -301,4 +302,3 @@ bool edaf_npcm_init(void)
 
 	return true;
 }
-	#endif

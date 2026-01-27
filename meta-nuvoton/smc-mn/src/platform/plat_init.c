@@ -96,7 +96,7 @@ void pal_post_init()
 	//snoop_init();
 	kcs_init();
 	plat_isr_init();
-	//edaf_npcm_init();
+	edaf_npcm_init();
 	plat_led_init();
 	gpio_set(FM_SMC_FW_READY, 1);
 

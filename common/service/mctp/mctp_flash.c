@@ -1,5 +1,5 @@
 #include "mctp.h"
-// #include <zephyr/usb/class/usb_mctp.h>
+#include <zephyr/usb/class/usb_mctp.h>
 #include <zephyr/logging/log.h>
 #include <stdlib.h>
 
