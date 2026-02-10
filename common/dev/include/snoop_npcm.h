@@ -17,7 +17,7 @@
 #ifndef SNOOP_H
 #define SNOOP_H
 
-#if defined(CONFIG_SNOOP_ASPEED) || defined(CONFIG_SNOOP_NPCM)
+#if defined(CONFIG_SNOOP_ASPEED) || defined(CONFIG_SHM_NPCM)
 
 #define SNOOP_STACK_SIZE 512
 #define SNOOP_BUFFER_LEN 1024

@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-#ifdef CONFIG_SNOOP_NPCM
+#ifdef CONFIG_SHM_NPCM
 
 
 #include <zephyr/device.h>
 #include <stdlib.h>
-#include <zephyr/drivers/misc/npcm/snoop_npcm.h>
+#include <zephyr/drivers/misc/shm_npcm/shm_npcm.h>
 #include "libutil.h"
 #include "snoop_npcm.h"
 #include <zephyr/logging/log.h>
@@ -175,7 +175,7 @@ void snoop_init()
 
 	LOG_INF("snoop_init");
 
-	snoop_dev = DEVICE_DT_GET(DT_NODELABEL(snoop));
+	snoop_dev = DEVICE_DT_GET(DT_NODELABEL(shm));
 	if (!snoop_dev) {
 		LOG_ERR("No snoop device found.");
 		return;
