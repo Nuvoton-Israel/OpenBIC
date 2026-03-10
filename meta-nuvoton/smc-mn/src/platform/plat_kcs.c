@@ -20,8 +20,6 @@
 
 void kcs_init(void)
 {
-#if 0
 	char *kcs_config[] = { "KCS1" };
 	kcs_device_init(kcs_config, ARRAY_SIZE(kcs_config));
-#endif
 }

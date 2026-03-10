@@ -18,6 +18,7 @@
 
 #include <zephyr/kernel.h>
 #include <string.h>
+#include <strings.h>
 #include <stdio.h>
 #include <zephyr/device.h>
 #if !defined(CONFIG_IPMI_KCS_NPCM)
@@ -629,6 +630,26 @@ static void kcs_read_task(void *arvg0, void *arvg1, void *arvg2)
 	}
 }
 
+static const struct device *get_kcs_device_by_name(const char *name)
+{
+	if (!name) {
+		return NULL;
+	}
+
+	if (strcasecmp(name, "KCS1") == 0) {
+		return DEVICE_DT_GET(DT_NODELABEL(kcs1));
+	} else if (strcasecmp(name, "KCS2") == 0) {
+		return DEVICE_DT_GET(DT_NODELABEL(kcs2));
+	} else if (strcasecmp(name, "KCS3") == 0) {
+		return DEVICE_DT_GET(DT_NODELABEL(kcs3));
+	} else if (strcasecmp(name, "KCS4") == 0) {
+		return DEVICE_DT_GET(DT_NODELABEL(kcs4));
+	}
+
+	LOG_ERR("Unknown KCS device name: %s", name);
+	return NULL;
+}
+
 void kcs_device_init(char **config, uint8_t size)
 {
 	uint8_t i;
@@ -647,7 +668,7 @@ void kcs_device_init(char **config, uint8_t size)
 	}
 
 	for (i = 0; i < size; i++) {
-		kcs[i].dev = device_get_binding(config[i]);
+		kcs[i].dev = get_kcs_device_by_name(config[i]);
 		if (!kcs[i].dev) {
 			LOG_ERR("Failed to find kcs device");
 			continue;
