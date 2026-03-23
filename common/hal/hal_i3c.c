@@ -20,6 +20,7 @@
 #include <zephyr/drivers/i3c.h>
 #include <zephyr/drivers/i3c/target_device.h>
 #include <zephyr/drivers/i3c/ibi.h>
+#include <zephyr/drivers/i3c/target/i3c_target_mqueue.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -119,6 +120,45 @@ int i3c_smq_read(I3C_MSG *msg)
 	}
 
 	k_mutex_unlock(&mutex_dev[msg->bus]);
+	return msg->rx_len;
+}
+
+/**
+ * @brief Blocking read from i3c target message queue
+ *
+ * This function waits for data to be available without holding the mutex,
+ * allowing other I3C operations (like writes) to proceed concurrently.
+ *
+ * @param msg i3c message structure
+ * @param timeout Timeout for waiting (K_FOREVER for indefinite)
+ * @return ret: return the data size, 0 on timeout, negative on error
+ */
+int i3c_smq_read_blocking(I3C_MSG *msg, k_timeout_t timeout)
+{
+	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
+	if (!dev_i3c[msg->bus]) {
+		return -ENODEV;
+	}
+
+	if (!dev_i3c_smq[msg->bus]) {
+		return -ENODEV;
+	}
+
+	/*
+	 * Call the blocking read WITHOUT holding the mutex.
+	 * The blocking read waits on a semaphore for data to arrive.
+	 * If we held the mutex here, we would block all other I3C operations
+	 * (including writes/responses) while waiting for incoming data.
+	 *
+	 * The i3c_target_mqueue layer handles its own thread safety for the
+	 * circular buffer operations.
+	 */
+	msg->rx_len = i3c_target_mqueue_read_blocking(dev_i3c_smq[msg->bus], &msg->data[0],
+						      I3C_MAX_DATA_SIZE, timeout);
+	if (msg->rx_len == 0) {
+		return -ENODATA;
+	}
+
 	return msg->rx_len;
 }
 

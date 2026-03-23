@@ -131,6 +131,7 @@ int i3c_mutex_lock(int bus);
 int i3c_mutex_unlock(int bus);
 int i3c_smq_register(I3C_MSG *msg);
 int i3c_smq_read(I3C_MSG *msg);
+int i3c_smq_read_blocking(I3C_MSG *msg, k_timeout_t timeout);
 int i3c_smq_write(I3C_MSG *msg);
 int i3c_target_mqueue_read(const struct device *dev, uint8_t *dest, int budget);
 int i3c_target_mqueue_write(const struct device *dev, uint8_t *src, int size);
