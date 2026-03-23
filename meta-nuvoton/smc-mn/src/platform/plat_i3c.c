@@ -171,8 +171,9 @@ static int npcm_i3c_ibi_cb(struct i3c_device_desc *target, struct i3c_ibi_payloa
 	CHECK_NULL_ARG_WITH_RETURN(payload, -EINVAL);
 
 	int idx = i3c_get_bus(target);
-	if (idx <= 0) {
+	if (idx < 0) {
 		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
+		return -ENODEV;
 	}
 
 	i3c_ibi_dev_table[idx].i3c_payload.payload_len = I3C_MAX_DATA_SIZE;
@@ -244,6 +245,8 @@ int i3c_controller_ibi_init(I3C_MSG *msg)
 	int idx = i3c_get_bus(target);
 	if (idx < 0) {
 		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
+		k_mutex_unlock(&mutex_dev[msg->bus]);
+		return -ENODEV;
 	}
 
 	k_sem_init(&i3c_ibi_dev_table[idx].ibi_complete, 0, 1);
@@ -317,6 +320,7 @@ int i3c_controller_ibi_read(I3C_MSG *msg)
 	int idx = i3c_get_bus(target);
 	if (idx < 0) {
 		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
+		return -ENODEV;
 	}
 
 	/* master device waits for the IBI from the target */
