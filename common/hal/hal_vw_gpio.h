@@ -16,18 +16,23 @@
 
 #include <zephyr/drivers/espi.h>
 
+#ifdef CONFIG_ESPI_ASPEED
 // Aspeed ESPI register definition
 #define AST_ESPI_BASE 0x7E6EE000
 #define AST_ESPI_SYSEVT 0x98
 #define AST_ESPI_GPIO_VAL 0x9C
 #define AST_ESPI_GPIO_DIR 0xC0
+#else
+#define NUVOTON_ESPI_BASE 0x4000A000
+#define NUVOTON_ESPI_VWGPSM0 0x180
+#endif
 
 #define VW_GPIO_ENABLE true
 #define VW_GPIO_DISABLE false
 
 enum vw_gpio_direction {
-	VW_GPIO_OUTPUT = 0,
-	VW_GPIO_INPUT,
+	VW_GPIO_INPUT = 0,
+	VW_GPIO_OUTPUT,
 };
 
 enum vw_gpio_value {
@@ -41,7 +46,7 @@ typedef struct _vw_gpio_ {
 	bool is_enabled;
 	uint8_t direction;
 	uint8_t value;
-	void (*int_cb)(uint8_t value);
+	void (*int_cb)(uint8_t value, uint8_t index);
 } vw_gpio;
 
 bool vw_gpio_get(int number, uint8_t *value);

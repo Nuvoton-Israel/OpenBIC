@@ -41,10 +41,16 @@ LOG_MODULE_REGISTER(plat_isr);
 
 #ifdef ENABLE_PLDM
 #define vw_gpio_isr_STACK_SIZE 1024
+#define VW_GPIO_MSGQ_SIZE 32
+
+struct vw_gpio_msg {
+	uint8_t gpio_value;
+	uint8_t gpio_index;
+};
+
 K_THREAD_STACK_DEFINE(vw_gpio_isr_thread, vw_gpio_isr_STACK_SIZE);
+K_MSGQ_DEFINE(vw_gpio_msgq, sizeof(struct vw_gpio_msg), VW_GPIO_MSGQ_SIZE, 4);
 static struct k_thread vw_gpio_isr_thread_handler;
-static struct k_sem get_isr_sem;
-uint8_t val[2] = {0};
 
 
 bool pldm_send_vwgpio_to_bmc(uint8_t gpio_value, uint8_t gpio_index)
@@ -103,9 +109,50 @@ bool pldm_send_vwgpio_to_bmc(uint8_t gpio_value, uint8_t gpio_index)
 
 static void vw_gpio_isr(void *arvg0, void *arvg1, void *arvg2)
 {
+	struct vw_gpio_msg msg;
 	while (1) {
-		k_sem_take(&get_isr_sem, K_FOREVER);
-		pldm_send_vwgpio_to_bmc(val[0], val[1]);
+		if (k_msgq_get(&vw_gpio_msgq, &msg, K_FOREVER) == 0) {
+			switch (msg.gpio_index) {
+			case ESPI_VWIRE_SIGNAL_PLTRST:
+				LOG_INF("PLT_RST changed %d", msg.gpio_value);
+				break;
+			case ESPI_VWIRE_SIGNAL_SLP_S3:
+			case ESPI_VWIRE_SIGNAL_SLP_S4:
+			case ESPI_VWIRE_SIGNAL_SLP_S5:
+				LOG_INF("SLP signal changed %d", msg.gpio_value);
+				break;
+			case ESPI_VWIRE_SIGNAL_SUS_WARN:
+				LOG_INF("SUS_WARN signal changed %d", msg.gpio_value);
+				break;
+			case ESPI_VWIRE_SIGNAL_HOST_RST_WARN:
+				LOG_INF("HOST_RST_WARN signal changed %d", msg.gpio_value);
+				break;
+			case 0x80:
+			case 0x81:
+			case 0x82:
+			case 0x83:
+			case 0x84:
+			case 0x85:
+			case 0x86:
+			case 0x87:
+			case 0x88:
+			case 0x89:
+			case 0x8A:
+			case 0x8B:
+			case 0x8C:
+			case 0x8D:
+			case 0x8E:
+				LOG_INF("VWGPIO signal changed 0x%x 0x%x", (msg.gpio_index | 0x10), msg.gpio_value);
+				break;
+			case 0x8F:
+				LOG_INF("VWGPIO signal changed 0x%x 0x%x", (msg.gpio_index | 0x10), msg.gpio_value);
+				pldm_send_vwgpio_to_bmc(msg.gpio_value, msg.gpio_index);
+				break;
+			default:
+				LOG_INF("VW GPIO event received, index: %d, value: %d", msg.gpio_index, msg.gpio_value);
+				break;
+			}
+		}
 		k_yield();
 	}
 }
@@ -114,8 +161,6 @@ void plat_isr_init()
 {
 
 	LOG_INF("plat_isr_init");
-
-	k_sem_init(&get_isr_sem, 0, 1);
 
 	k_thread_create(&vw_gpio_isr_thread_handler, vw_gpio_isr_thread,
 			K_THREAD_STACK_SIZEOF(vw_gpio_isr_thread), vw_gpio_isr, NULL,
@@ -126,16 +171,31 @@ void plat_isr_init()
 }
 #endif
 
-void ISR_POST_COMPLETE(uint8_t gpio_value)
+void ISR_POST_COMPLETE(uint8_t gpio_value, uint8_t gpio_index)
 {
+	struct vw_gpio_msg msg = {
+		.gpio_value = gpio_value,
+		.gpio_index = gpio_index
+	};
+
+	if (k_msgq_put(&vw_gpio_msgq, &msg, K_NO_WAIT) != 0) {
+		LOG_WRN("VW GPIO message queue full, dropping event (value=%d, index=%d)",
+			gpio_value, gpio_index);
+	}
 }
 
 void ISR_VW_GPIO(uint8_t gpio_value, uint8_t gpio_index)
 {
-	val[0] = gpio_value;
-	val[1] = gpio_index;
-#ifdef ENABLE_PLDM	
-	k_sem_give(&get_isr_sem);
+#ifdef ENABLE_PLDM
+	struct vw_gpio_msg msg = {
+		.gpio_value = gpio_value,
+		.gpio_index = gpio_index
+	};
+
+	if (k_msgq_put(&vw_gpio_msgq, &msg, K_NO_WAIT) != 0) {
+		LOG_WRN("VW GPIO message queue full, dropping event (value=%d, index=%d)",
+			gpio_value, gpio_index);
+	}
 #endif
 }
 

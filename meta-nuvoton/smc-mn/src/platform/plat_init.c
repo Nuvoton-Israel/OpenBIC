@@ -53,9 +53,9 @@ void pal_pre_init()
 				1);
 	}
 
-	// if (!pal_load_vw_gpio_config()) {
-	// 	printk("failed to initialize vw gpio\n");
-	// }
+	if (!pal_load_vw_gpio_config()) {
+		LOG_ERR("failed to initialize vw gpio\n");
+	}
 
 #if 0
 	/* Since i3c hub only support 1.0v ~ 1.8v, default use I3C_BUS_CONTROLLER_TO_HUB i3c bus */
