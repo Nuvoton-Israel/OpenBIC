@@ -1,6 +1,12 @@
 / {
 	chosen {
 		zephyr,legacy_console = &uart1;
+		zephyr,flash = &flash_code;
+	};
+
+	flash_code: memory@80000 {
+		compatible = "mmio-sram";
+		reg = <0x00080000 DT_SIZE_M(2)>;
 	};
 };
 
