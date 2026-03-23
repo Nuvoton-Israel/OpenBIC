@@ -173,6 +173,67 @@ static uint16_t mctp_i3c_read_smq(void *mctp_p, uint8_t *buf, uint32_t len,
 	return i3c_msg.rx_len;
 }
 
+/**
+ * @brief Blocking SMQ read - waits for data to be available
+ *
+ * This function blocks until data is available or timeout occurs,
+ * avoiding polling overhead for high-speed packet reception.
+ *
+ * @param mctp_p MCTP instance pointer
+ * @param buf Buffer to store received data
+ * @param len Maximum length to read
+ * @param extra_data Extra parameters output
+ * @param timeout Timeout for waiting
+ * @return Number of bytes read, 0 on timeout/no data
+ */
+uint16_t mctp_i3c_read_smq_blocking(void *mctp_p, uint8_t *buf, uint32_t len,
+				    mctp_ext_params *extra_data, k_timeout_t timeout)
+{
+	CHECK_NULL_ARG_WITH_RETURN(mctp_p, MCTP_ERROR);
+	CHECK_NULL_ARG_WITH_RETURN(buf, MCTP_ERROR);
+	CHECK_NULL_ARG_WITH_RETURN(extra_data, MCTP_ERROR);
+
+	int ret = 0;
+	I3C_MSG i3c_msg;
+	mctp *mctp_inst = (mctp *)mctp_p;
+	i3c_msg.bus = mctp_inst->medium_conf.i3c_conf.bus;
+	ret = i3c_smq_read_blocking(&i3c_msg, timeout);
+
+	/* Return 0 if no data or timeout */
+	if (ret <= 0) {
+		return 0;
+	}
+
+	i3c_msg.rx_len = ret;
+	LOG_HEXDUMP_DBG(&i3c_msg.data[0], i3c_msg.rx_len, "mctp_i3c_read_smq_blocking msg dump");
+
+	if (MCTP_I3C_PEC_ENABLE) {
+		uint8_t pec = 0x0, dynamic_addr = 0x0;
+
+		ret = i3c_target_get_dynamic_address(&i3c_msg, &dynamic_addr);
+		if (ret != 0) {
+			LOG_ERR("Failed to get dynamic address for I3C bus: %x", i3c_msg.bus);
+			return MCTP_ERROR;
+		}
+		/* pec byte use 7-degree polynomial with 0 init value and false reverse */
+		dynamic_addr = dynamic_addr << 1;
+		pec = crc8(&dynamic_addr, 1, 0x07, 0x00, false);
+		pec = crc8(&i3c_msg.data[0], i3c_msg.rx_len - 1, 0x07, pec, false);
+		if (pec != i3c_msg.data[i3c_msg.rx_len - 1]) {
+			LOG_ERR("mctp i3c pec error: crc8 should be 0x%02x, but got 0x%02x", pec,
+				i3c_msg.data[i3c_msg.rx_len - 1]);
+			return 0;
+		}
+
+		/* Remove pec byte if it is valid */
+		i3c_msg.rx_len--;
+	}
+
+	extra_data->type = MCTP_MEDIUM_TYPE_TARGET_I3C;
+	memcpy(buf, &i3c_msg.data[0], i3c_msg.rx_len);
+	return i3c_msg.rx_len;
+}
+
 static uint16_t mctp_i3c_write_smq(void *mctp_p, uint8_t *buf, uint32_t len,
 				   mctp_ext_params extra_data)
 {

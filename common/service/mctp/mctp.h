@@ -36,11 +36,13 @@ extern "C" {
 #define MCTP_REQUEST 1
 
 #define MCTP_TX_QUEUE_SIZE 16
+#define MCTP_RX_QUEUE_SIZE 16
 
 #define MSG_ASSEMBLY_BUF_SIZE 1024
 
 #define MCTP_RX_TASK_STACK_SIZE 4096
 #define MCTP_TX_TASK_STACK_SIZE 2048
+#define MCTP_RX_PROCESS_TASK_STACK_SIZE 4096
 #define MCTP_TASK_NAME_LEN 32
 
 #define MCTP_DEFAULT_ENDPOINT 0x0A
@@ -173,6 +175,13 @@ typedef struct __attribute__((aligned(4))) {
 	struct k_msgq *evt_msgq;
 } mctp_tx_msg;
 
+/* mctp rx message struct for async processing */
+typedef struct __attribute__((aligned(4))) {
+	uint8_t *buf;
+	uint16_t len;
+	mctp_ext_params ext_params;
+} mctp_rx_msg;
+
 struct flash_page {
 	sys_snode_t node;
 	uint32_t offset;
@@ -199,15 +208,22 @@ typedef struct _mctp {
 	/* read/write task */
 	k_tid_t mctp_rx_task_tid;
 	k_tid_t mctp_tx_task_tid;
+	k_tid_t mctp_rx_process_task_tid;
 	struct k_thread rx_task_thread_data;
 	struct k_thread tx_task_thread_data;
+	struct k_thread rx_process_task_thread_data;
 	K_KERNEL_STACK_MEMBER(rx_task_stack_area, MCTP_RX_TASK_STACK_SIZE);
 	K_KERNEL_STACK_MEMBER(tx_task_stack_area, MCTP_TX_TASK_STACK_SIZE);
+	K_KERNEL_STACK_MEMBER(rx_process_task_stack_area, MCTP_RX_PROCESS_TASK_STACK_SIZE);
 	uint8_t mctp_rx_task_name[MCTP_TASK_NAME_LEN];
 	uint8_t mctp_tx_task_name[MCTP_TASK_NAME_LEN];
+	uint8_t mctp_rx_process_task_name[MCTP_TASK_NAME_LEN];
 
 	/* write queue */
 	struct k_msgq mctp_tx_queue;
+
+	/* read queue for async processing */
+	struct k_msgq mctp_rx_queue;
 
 	/* point to the rx message buffer that is assembling request/response */
 	struct {
@@ -291,9 +307,13 @@ uint8_t mctp_bridge_msg(mctp *mctp_inst, uint8_t *buf, uint16_t len, mctp_ext_pa
 /* medium init/deinit */
 uint8_t mctp_smbus_init(mctp *mctp_inst, mctp_medium_conf medium_conf);
 uint8_t mctp_smbus_deinit(mctp *mctp_inst);
+#ifdef ENABLE_MCTP_I3C
 uint8_t mctp_i3c_controller_init(mctp *mctp_instance, mctp_medium_conf medium_conf);
 uint8_t mctp_i3c_target_init(mctp *mctp_instance, mctp_medium_conf medium_conf);
 uint8_t mctp_i3c_deinit(mctp *mctp_instance);
+uint16_t mctp_i3c_read_smq_blocking(void *mctp_p, uint8_t *buf, uint32_t len,
+				    mctp_ext_params *extra_data, k_timeout_t timeout);
+#endif
 uint8_t mctp_usb_init(mctp *mctp_inst, mctp_medium_conf medium_conf);
 uint8_t mctp_usb_deinit(mctp *mctp_inst);
 

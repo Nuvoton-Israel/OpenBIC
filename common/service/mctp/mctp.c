@@ -71,6 +71,9 @@ static uint8_t set_thread_name(mctp *mctp_inst)
 		snprintf(mctp_inst->mctp_tx_task_name, sizeof(mctp_inst->mctp_tx_task_name),
 			 "mctptx_%02x_%02x_%02x", mctp_inst->medium_type, usb_conf->bus,
 			 usb_conf->addr);
+		snprintf(mctp_inst->mctp_rx_process_task_name,
+			 sizeof(mctp_inst->mctp_rx_process_task_name), "mctprxp_%02x_%02x_%02x",
+			 mctp_inst->medium_type, usb_conf->bus, usb_conf->addr);
 		break;
 	case MCTP_MEDIUM_TYPE_SMBUS:
 		LOG_DBG("medium_type: smbus");
@@ -81,6 +84,9 @@ static uint8_t set_thread_name(mctp *mctp_inst)
 		snprintf(mctp_inst->mctp_tx_task_name, sizeof(mctp_inst->mctp_tx_task_name),
 			 "mctptx_%02x_%02x_%02x", mctp_inst->medium_type, smbus_conf->bus,
 			 smbus_conf->addr);
+		snprintf(mctp_inst->mctp_rx_process_task_name,
+			 sizeof(mctp_inst->mctp_rx_process_task_name), "mctprxp_%02x_%02x_%02x",
+			 mctp_inst->medium_type, smbus_conf->bus, smbus_conf->addr);
 		LOG_ERR("I2C init not implemented");
 		break;
 	case MCTP_MEDIUM_TYPE_CONTROLLER_I3C:
@@ -93,6 +99,9 @@ static uint8_t set_thread_name(mctp *mctp_inst)
 		snprintf(mctp_inst->mctp_tx_task_name, sizeof(mctp_inst->mctp_tx_task_name),
 			 "mctptx_%02x_%02x_%02x", mctp_inst->medium_type, i3c_conf->bus,
 			 i3c_conf->addr);
+		snprintf(mctp_inst->mctp_rx_process_task_name,
+			 sizeof(mctp_inst->mctp_rx_process_task_name), "mctprxp_%02x_%02x_%02x",
+			 mctp_inst->medium_type, i3c_conf->bus, i3c_conf->addr);
 		break;
 	default:
 		return MCTP_ERROR;
@@ -224,7 +233,7 @@ static uint8_t mctp_pkt_assembling(mctp *mctp_inst, uint8_t *buf, uint16_t len)
 	return MCTP_SUCCESS;
 }
 
-/* mctp rx task */
+/* mctp rx task - fast path: reads from medium and enqueues to rx_queue */
 static void mctp_rx_task(void *arg, void *dummy0, void *dummy1)
 {
 	CHECK_NULL_ARG(arg);
@@ -237,16 +246,28 @@ static void mctp_rx_task(void *arg, void *dummy0, void *dummy1)
 		return;
 	}
 
-	LOG_INF("mctp_rx_task start %p", mctp_inst);
+	LOG_INF("mctp_rx_task start %p, medium_type=%d", mctp_inst, mctp_inst->medium_type);
 
 	while (1) {
 		uint8_t read_buf[256] = { 0 };
 		mctp_ext_params ext_params;
 		uint8_t ret = MCTP_ERROR;
+		uint16_t read_len = 0;
 		memset(&ext_params, 0, sizeof(ext_params));
 
-		uint16_t read_len =
+#ifdef ENABLE_MCTP_I3C
+		/* For I3C target mode, use blocking read to avoid polling overhead */
+		if (mctp_inst->medium_type == MCTP_MEDIUM_TYPE_TARGET_I3C) {
+			read_len = mctp_i3c_read_smq_blocking(mctp_inst, read_buf, sizeof(read_buf),
+							     &ext_params, K_FOREVER);
+		} else {
+			read_len = mctp_inst->read_data(mctp_inst, read_buf, sizeof(read_buf),
+							&ext_params);
+		}
+#else
+		read_len =
 			mctp_inst->read_data(mctp_inst, read_buf, sizeof(read_buf), &ext_params);
+#endif
 
 		if (!read_len) {
 			k_sleep(K_USEC(1));
@@ -292,21 +313,47 @@ static void mctp_rx_task(void *arg, void *dummy0, void *dummy1)
 			continue;
 		}
 
+		/* Message is complete, enqueue for processing */
 		if (mctp_inst->rx_cb) {
-			/* default process read data buffer directly */
+			mctp_rx_msg rx_msg = { 0 };
 			uint8_t *p = read_buf + sizeof(mctp_hdr);
 			uint16_t len = read_len - sizeof(mctp_hdr);
+
 			/* this is assembly message */
 			if (mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].buf) {
 				p = mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].buf;
 				len = mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].offset;
-
 				LOG_HEXDUMP_DBG(p, len, "mctp assembly data");
 			}
 
-			/* handle the mctp messsage */
-			mctp_inst->rx_cb(mctp_inst, p, len, ext_params);
+			/* Allocate buffer for queued message */
+			rx_msg.buf = (uint8_t *)malloc(len);
+			if (!rx_msg.buf) {
+				LOG_ERR("Failed to allocate rx_msg buffer");
+				goto error;
+			}
+			memcpy(rx_msg.buf, p, len);
+			rx_msg.len = len;
+			rx_msg.ext_params = ext_params;
+
+			/* Enqueue the message for processing */
+			ret = k_msgq_put(&mctp_inst->mctp_rx_queue, &rx_msg, K_NO_WAIT);
+			if (ret) {
+				LOG_WRN("RX queue full, dropping message");
+				free(rx_msg.buf);
+			}
+
+			/* If assembled message, ownership transferred to queue or freed above */
+			if (mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].buf) {
+				/* Already copied to rx_msg, clear the temp buffer */
+				free(mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].buf);
+				mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].buf = NULL;
+				mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].offset = 0;
+			}
 		}
+
+		k_yield();
+		continue;
 
 	error:
 		if (mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].buf) {
@@ -314,6 +361,44 @@ static void mctp_rx_task(void *arg, void *dummy0, void *dummy1)
 			mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].buf = NULL;
 			mctp_inst->temp_msg_buf[hdr->msg_tag][hdr->to].offset = 0;
 		}
+
+		k_yield();
+	}
+}
+
+/* mctp rx process task - slow path: dequeues and processes messages */
+static void mctp_rx_process_task(void *arg, void *dummy0, void *dummy1)
+{
+	CHECK_NULL_ARG(arg);
+	ARG_UNUSED(dummy0);
+	ARG_UNUSED(dummy1);
+
+	mctp *mctp_inst = (mctp *)arg;
+
+	LOG_INF("mctp_rx_process_task start %p", mctp_inst);
+
+	while (1) {
+		mctp_rx_msg rx_msg = { 0 };
+
+		/* Block waiting for messages */
+		int ret = k_msgq_get(&mctp_inst->mctp_rx_queue, &rx_msg, K_FOREVER);
+		if (ret) {
+			continue;
+		}
+
+		if (!rx_msg.buf || !rx_msg.len) {
+			if (rx_msg.buf)
+				free(rx_msg.buf);
+			continue;
+		}
+
+		/* Process the message - this may take time (e.g., PLDM FW update) */
+		if (mctp_inst->rx_cb) {
+			mctp_inst->rx_cb(mctp_inst, rx_msg.buf, rx_msg.len, rx_msg.ext_params);
+		}
+
+		/* Free the message buffer */
+		free(rx_msg.buf);
 
 		k_yield();
 	}
@@ -532,9 +617,25 @@ uint8_t mctp_stop(mctp *mctp_inst)
 		mctp_inst->mctp_tx_task_tid = NULL;
 	}
 
+	if (mctp_inst->mctp_rx_process_task_tid) {
+		k_thread_abort(mctp_inst->mctp_rx_process_task_tid);
+		mctp_inst->mctp_rx_process_task_tid = NULL;
+	}
+
 	if (mctp_inst->mctp_tx_queue.buffer_start) {
 		free(mctp_inst->mctp_tx_queue.buffer_start);
 		mctp_inst->mctp_tx_queue.buffer_start = NULL;
+	}
+
+	if (mctp_inst->mctp_rx_queue.buffer_start) {
+		/* Drain and free any queued messages */
+		mctp_rx_msg rx_msg;
+		while (k_msgq_get(&mctp_inst->mctp_rx_queue, &rx_msg, K_NO_WAIT) == 0) {
+			if (rx_msg.buf)
+				free(rx_msg.buf);
+		}
+		free(mctp_inst->mctp_rx_queue.buffer_start);
+		mctp_inst->mctp_rx_queue.buffer_start = NULL;
 	}
 
 	mctp_inst->is_servcie_start = 0;
@@ -552,15 +653,23 @@ uint8_t mctp_start(mctp *mctp_inst)
 
 	set_thread_name(mctp_inst);
 
+	/* Allocate TX queue buffer */
 	uint8_t *msgq_buf = (uint8_t *)malloc(MCTP_TX_QUEUE_SIZE * sizeof(mctp_tx_msg));
 	if (!msgq_buf) {
-		LOG_WRN("msgq alloc failed!!");
+		LOG_WRN("tx msgq alloc failed!!");
 		goto error;
 	}
-
 	k_msgq_init(&mctp_inst->mctp_tx_queue, msgq_buf, sizeof(mctp_tx_msg), MCTP_TX_QUEUE_SIZE);
 
-	/* create rx service */
+	/* Allocate RX queue buffer for async processing */
+	uint8_t *rx_msgq_buf = (uint8_t *)malloc(MCTP_RX_QUEUE_SIZE * sizeof(mctp_rx_msg));
+	if (!rx_msgq_buf) {
+		LOG_WRN("rx msgq alloc failed!!");
+		goto error;
+	}
+	k_msgq_init(&mctp_inst->mctp_rx_queue, rx_msgq_buf, sizeof(mctp_rx_msg), MCTP_RX_QUEUE_SIZE);
+
+	/* create rx service - fast path for reading from medium */
 	mctp_inst->mctp_rx_task_tid =
 		k_thread_create(&mctp_inst->rx_task_thread_data, mctp_inst->rx_task_stack_area,
 				K_KERNEL_STACK_SIZEOF(mctp_inst->rx_task_stack_area), mctp_rx_task,
@@ -569,6 +678,18 @@ uint8_t mctp_start(mctp *mctp_inst)
 		goto error;
 
 	k_thread_name_set(mctp_inst->mctp_rx_task_tid, mctp_inst->mctp_rx_task_name);
+
+	/* create rx process service - slow path for message processing */
+	mctp_inst->mctp_rx_process_task_tid =
+		k_thread_create(&mctp_inst->rx_process_task_thread_data,
+				mctp_inst->rx_process_task_stack_area,
+				K_KERNEL_STACK_SIZEOF(mctp_inst->rx_process_task_stack_area),
+				mctp_rx_process_task, mctp_inst, NULL, NULL, K_PRIO_PREEMPT(2), 0,
+				K_MSEC(1));
+	if (!mctp_inst->mctp_rx_process_task_tid)
+		goto error;
+
+	k_thread_name_set(mctp_inst->mctp_rx_process_task_tid, mctp_inst->mctp_rx_process_task_name);
 
 	/* create tx service */
 	mctp_inst->mctp_tx_task_tid =
