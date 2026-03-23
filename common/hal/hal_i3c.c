@@ -27,8 +27,6 @@
 #include <zephyr/logging/log.h>
 #include "libutil.h"
 
-/* Disable I3C target mqueue as it's not implemented in this Zephyr version */
-#define DBG_I3C_DISABLE 1
 
 LOG_MODULE_REGISTER(hal_i3c);
 struct i3c_target_payload {
@@ -37,17 +35,14 @@ struct i3c_target_payload {
 };
 
 const struct device *dev_i3c[I3C_MAX_NUM];
-#if (DBG_I3C_DISABLE == 0)
 static const struct device *dev_i3c_smq[I3C_MAX_NUM];
 #if 0
 struct i3c_device_desc i3c_desc_table[I3C_MAX_NUM];
 #endif
 i3c_ibi_dev i3c_ibi_dev_table[I3C_MAX_NUM];
 struct i3c_target_config i3c_target_config_table[I3C_MAX_NUM];
-#endif
 struct k_mutex mutex_dev[I3C_MAX_NUM];
 
-#if (DBG_I3C_DISABLE == 0)
 static struct i3c_device_desc *find_matching_desc(const struct device *dev, uint8_t desc_addr,
 						  int *pos)
 {
@@ -79,6 +74,20 @@ static struct i3c_device_desc *find_matching_desc(const struct device *dev, uint
 	return NULL;
 }
 
+int i3c_smq_register(I3C_MSG *msg)
+{
+	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
+
+	if (!dev_i3c_smq[msg->bus]) {
+		LOG_ERR("SMQ device not found for bus %u", msg->bus);
+		return -ENODEV;
+	}
+
+	const struct i3c_target_driver_api *api =
+		(const struct i3c_target_driver_api *)dev_i3c_smq[msg->bus]->api;
+	return api->driver_register(dev_i3c_smq[msg->bus]);
+}
+
 /**
  * @brief api to read i3c message from target message queue
  *
@@ -92,26 +101,15 @@ int i3c_smq_read(I3C_MSG *msg)
 		return -ENODEV;
 	}
 
+	if (!dev_i3c_smq[msg->bus]) {
+		return -ENODEV;
+	}
+
 	int ret = k_mutex_lock(&mutex_dev[msg->bus], K_MSEC(2000));
 	if (ret) {
 		LOG_ERR("Failed to lock the mutex(%d), %s", ret, __func__);
 		return -1;
 	}
-
-	// int pos = 0;
-	// struct i3c_device_desc *desc;
-	// desc = find_matching_desc(dev_i3c[msg->bus], i3c_target_config_table[msg->bus].address, &pos);
-	// if (desc == NULL) {
-	// 	LOG_INF("addr 0x%x not found", msg->target_addr);
-	// 	k_mutex_unlock(&mutex_dev[msg->bus]);
-	// 	return -ret;
-	// }
-
-	// msg->rx_len = i3c_read(desc, &msg->data[0], I3C_MAX_DATA_SIZE);
-	// if (msg->rx_len == 0) {
-	// 	k_mutex_unlock(&mutex_dev[msg->bus]);
-	// 	return -ENODATA;
-	// }
 
 	msg->rx_len =
 		i3c_target_mqueue_read(dev_i3c_smq[msg->bus], &msg->data[0], I3C_MAX_DATA_SIZE);
@@ -139,6 +137,10 @@ int i3c_smq_write(I3C_MSG *msg)
 		return -ENODEV;
 	}
 
+	if (!dev_i3c_smq[msg->bus]) {
+		return -ENODEV;
+	}
+
 	int ret;
 	ret = k_mutex_lock(&mutex_dev[msg->bus], K_MSEC(2000));
 	if (ret) {
@@ -146,17 +148,7 @@ int i3c_smq_write(I3C_MSG *msg)
 		return -1;
 	}
 
-	// int pos = 0;
-	// struct i3c_device_desc *desc;
-	// desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
-	// if (desc == NULL) {
-	// 	LOG_INF("addr 0x%x not found", msg->target_addr);
-	// 	k_mutex_unlock(&mutex_dev[msg->bus]);
-	// 	return -ret;
-	// }
-
-	// ret = i3c_write(desc, &msg->data[0], msg->tx_len);
-	ret = i3c_target_mqueue_read(dev_i3c_smq[msg->bus], &msg->data[0], msg->tx_len);
+	ret = i3c_target_mqueue_write(dev_i3c_smq[msg->bus], &msg->data[0], msg->tx_len);
 	k_mutex_unlock(&mutex_dev[msg->bus]);
 
 	if (ret < 0) {
@@ -268,7 +260,7 @@ int i3c_brocast_ccc(I3C_MSG *msg, uint8_t ccc_id, uint8_t ccc_addr)
 	ccc_payload.ccc.id = ccc_id;
 	ccc_payload.targets.payloads = &ccc_tgt_payload;
 	ccc_payload.targets.num_targets = 1;
-	
+
 	ret = i3c_do_ccc(dev_i3c[msg->bus], &ccc_payload);
 	if (ret != 0) {
 		LOG_ERR("Failed to broadcast ccc 0x%x to addresses 0x%x bus%u, ret%d", ccc_id,
@@ -469,7 +461,7 @@ int i3c_set_pid(I3C_MSG *msg, uint16_t slot_pid)
 
 	struct i3c_ibi req;
 	req.ibi_type = I3C_IBI_HOTJOIN;
-	
+
 	ret = i3c_ibi_raise(target, &req);
 	if (ret != 0) {
 		LOG_ERR("Failed to sends Hot-join request,ret: %d", ret);
@@ -480,7 +472,6 @@ int i3c_set_pid(I3C_MSG *msg, uint16_t slot_pid)
 	k_mutex_unlock(&mutex_dev[msg->bus]);
 	return true;
 }
-#endif
 
 void util_init_i3c(void)
 {
@@ -509,7 +500,6 @@ void util_init_i3c(void)
 	dev_i3c[7] = DEVICE_DT_GET(DT_NODELABEL(i3c8));
 #endif
 
-#if (DBG_I3C_DISABLE == 0)
 #ifdef DEV_I3CSMQ_0
 	dev_i3c_smq[0] = DEVICE_DT_GET(DT_NODELABEL(i3c1_smq));
 #endif
@@ -534,15 +524,27 @@ void util_init_i3c(void)
 #ifdef DEV_I3CSMQ_7
 	dev_i3c_smq[7] = DEVICE_DT_GET(DT_NODELABEL(i3c8_smq));
 #endif
-#endif
-	for (int i = 0; i <= I3C_MAX_NUM; ++i) {
+	for (int i = 0; i < I3C_MAX_NUM; ++i) {
 		if (k_mutex_init(&mutex_dev[i])) {
 			LOG_ERR("Mutex %d init error.", i);
 		}
 	}
+
+	/* Register SMQ target callbacks early so the I3C controller
+	 * has a valid target_config before the master issues DAA. */
+	for (int i = 0; i < I3C_MAX_NUM; ++i) {
+		if (!dev_i3c_smq[i]) {
+			continue;
+		}
+		const struct i3c_target_driver_api *api =
+			(const struct i3c_target_driver_api *)dev_i3c_smq[i]->api;
+		int ret = api->driver_register(dev_i3c_smq[i]);
+		if (ret) {
+			LOG_ERR("SMQ bus %d register failed: %d", i, ret);
+		}
+	}
 }
 
-#if (DBG_I3C_DISABLE == 0)
 __weak int i3c_get_bus(struct i3c_device_desc *target)
 {
 	return -1;
@@ -553,10 +555,11 @@ static int i3c_ibi_cb(struct i3c_device_desc *target, struct i3c_ibi_payload *pa
 	CHECK_NULL_ARG_WITH_RETURN(payload, -EINVAL);
 
 	int idx = i3c_get_bus(target);
-	if (idx <= 0) {
+	if (idx < 0) {
 		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
+		return -ENODEV;
 	}
-	
+
 	i3c_ibi_dev_table[idx].i3c_payload.payload_len = I3C_MAX_DATA_SIZE;
 	memcpy(i3c_ibi_dev_table[idx].i3c_payload.payload, payload->payload, payload->payload_len);
 
@@ -626,6 +629,8 @@ __weak int i3c_controller_ibi_init(I3C_MSG *msg)
 	int idx = i3c_get_bus(target);
 	if (idx < 0) {
 		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
+		k_mutex_unlock(&mutex_dev[msg->bus]);
+		return -ENODEV;
 	}
 
 	k_sem_init(&i3c_ibi_dev_table[idx].ibi_complete, 0, 1);
@@ -699,6 +704,7 @@ __weak int i3c_controller_ibi_read(I3C_MSG *msg)
 	int idx = i3c_get_bus(target);
 	if (idx < 0) {
 		LOG_ERR("%s: find dev i3c idx failed. idx = %d", __func__, idx);
+		return -ENODEV;
 	}
 
 	/* master device waits for the IBI from the target */
@@ -722,7 +728,7 @@ __weak int i3c_controller_ibi_read(I3C_MSG *msg)
 		xfer[0].buf = (uint8_t *)i3c_ibi_dev_table[idx].i3c_payload.payload;
 		xfer[0].len = IBI_PAYLOAD_SIZE;
 		xfer[0].flags = I3C_MSG_READ | I3C_MSG_STOP;
-	
+
 		i3c_transfer(target, xfer, 1);
 
 		msg->rx_len = xfer[0].len;
@@ -763,27 +769,26 @@ int i3c_target_set_address(I3C_MSG *msg)
 int i3c_target_get_dynamic_address(I3C_MSG *msg, uint8_t *dynamic_addr)
 {
 	CHECK_NULL_ARG_WITH_RETURN(msg, -EINVAL);
+	CHECK_NULL_ARG_WITH_RETURN(dynamic_addr, -EINVAL);
 
-	if (!dev_i3c[msg->bus]) {
+	if (!dev_i3c_smq[msg->bus]) {
 		return -ENODEV;
 	}
-	
-	int ret = k_mutex_lock(&mutex_dev[msg->bus], K_MSEC(2000));
-	if (ret) {
-		LOG_ERR("Failed to lock the mutex(%d), %s", ret, __func__);
-		return -1;
+
+	/*
+	 * The SMQ device data starts with struct i3c_target_config as its
+	 * first member (see i3c_target_mqueue_data in i3c_target_mqueue.c).
+	 * The NPCM driver updates target_config.address with the dynamic
+	 * address assigned during DAA (DACHG interrupt handler).
+	 */
+	const struct i3c_target_config *cfg = dev_i3c_smq[msg->bus]->data;
+
+	if (cfg->address == 0) {
+		LOG_ERR("Dynamic address not yet assigned for I3C bus %d", msg->bus);
+		return -ENOTCONN;
 	}
 
-	int pos = 0;
-	struct i3c_device_desc *desc;
-	desc = find_matching_desc(dev_i3c[msg->bus], msg->target_addr, &pos);
-	if (desc == NULL) {
-		LOG_INF("addr 0x%x not found", msg->target_addr);
-		k_mutex_unlock(&mutex_dev[msg->bus]);
-		return -ret;
-	}
-
-	*dynamic_addr = desc->dynamic_addr;
+	*dynamic_addr = cfg->address;
 
 	return 0;
 }
@@ -813,4 +818,3 @@ int i3c_mutex_unlock(int bus)
 	k_mutex_unlock(&mutex_dev[bus]);
 	return 0;
 }
-#endif
