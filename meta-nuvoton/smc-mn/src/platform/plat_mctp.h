@@ -58,7 +58,7 @@
 
 /* Test use bus, BIC (3.3v) <-> BIC (3.3v) */
 #define I3C_BUS_CONTROLLER_TO_BIC	4
-#define I3C_BUS_TARGET_TO_BIC		4
+#define I3C_BUS_TARGET_TO_BIC		5
 
 /* Test use bus, BIC (1.8v) <-> HUB <-> (1.8v) BIC */
 #define I3C_BUS_CONTROLLER_TO_HUB	5

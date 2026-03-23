@@ -89,7 +89,7 @@
 };
 #endif
 
-#if 1
+#if 0
 /* Use for i3c6 controller */
 &i3c6 {
 	bcr = <0x26>;
@@ -99,43 +99,27 @@
 };
 #endif
 
-#if 0
+#if 1
 &i3c6 {
 	bcr = <0x26>;
+	dcr = <0xCC>;
+	tgt-pid = <0x00000632 0x12345607>;
 	static-address = <0xA>;
 	secondary;
 	maximum-write = <256>;
 	maximum-read = <256>;
 	status = "okay";
 
-	i3c5_smq: i3c-target-mqueue@0210000063280000000 {
-		compatible = "nuvoton,npcm-i3c-target-mqueue";
+	i3c6_smq: i3c-target-mqueue@21 {
+		compatible = "i3c-target-mqueue";
 		/* static_addr  pid_msb  pid_lsb */
-		reg = <0x21 0x632 0x80000000>;
-		msg-size = <256>;
-		num-of-msgs = <8>;
-		mandatory-data-byte = <0xae>;
-	};
-
-#if 0
-	bcr = <0x66>;
-	dcr = <0xCC>;
-	part-id = <0x1234>;
-	vendor-def-id = <0x5607>;
-	slave;
-	secondary;
-	status = "okay";
-
-	i3c6_smq:nuvoton-npcm-i3c-target-mqueue@21 {
-		compatible = "nuvoton,npcm-i3c-target-mqueue";
-		reg = <0x21>;
+		reg = <0xA 0x632 0x12345607>;
 		msg-size = <256>;
 		num-of-msgs = <8>;
 		mandatory-data-byte = <0xae>;
 		label = "I3C_SMQ_6";
 		status = "okay";
 	};
-#endif
 };
 #endif
 
@@ -149,7 +133,7 @@
 };
 #endif
 
-#if 1
+#if 0
 /* test for bridge slave mode only, MCTP EID = 0x12, use for i3c5 target */
 &i3c5 {
 	bcr = <0x26>;
