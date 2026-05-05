@@ -257,7 +257,7 @@ static void safs_isr(void *arvg0, void *arvg1, void *arvg2)
 /* Handler for EDAF flash access request from eSPI FLASH channel */
 static void flashrx_handler(const struct device *dev, struct espi_callback *cb, struct espi_event event)
 {
-	if (event.evt_type == ESPI_BUS_SAF_NOTIFICATION) {
+	if (event.evt_type == ESPI_BUS_TAF_NOTIFICATION) {
 		k_sem_give(&get_safs_isr_sem);
 	}
 }
@@ -288,7 +288,7 @@ bool edaf_npcm_init(void)
 		return false;
 	}
 
-	espi_init_callback(&flashrx_cb, flashrx_handler, ESPI_BUS_SAF_NOTIFICATION);
+	espi_init_callback(&flashrx_cb, flashrx_handler, ESPI_BUS_TAF_NOTIFICATION);
 
 	if (espi_add_callback(espi_dev, &flashrx_cb) < 0) {
 		LOG_ERR("failed to add espi callback function");
