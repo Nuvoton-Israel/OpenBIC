@@ -82,7 +82,7 @@ __weak int main(void)
 #endif
 	// FRU_init();
 	// ipmi_init();
-#ifdef ENABLE_USB
+#ifdef CONFIG_USB_DEVICE_DRIVER
 	usb_dev_init();
 #endif
 	pal_device_init();

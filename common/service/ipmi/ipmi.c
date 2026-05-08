@@ -354,7 +354,7 @@ void ipmi_cmd_handle(void *parameters, void *arvg0, void *arvg1)
 	}
 
 	switch (msg_cfg.buffer.InF_source) {
-#ifdef ENABLE_USB
+#ifdef CONFIG_USB_DEVICE_DRIVER
 	case BMC_USB:
 		usb_write_by_ipmi(&msg_cfg.buffer);
 		break;

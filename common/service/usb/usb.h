@@ -19,7 +19,7 @@
 
 #include "plat_def.h"
 
-#ifdef ENABLE_USB
+#ifdef CONFIG_USB_DEVICE_DRIVER
 
 #define DEBUG_USB 0
 #define USB_HANDLER_STACK_SIZE 2048
