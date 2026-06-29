@@ -284,9 +284,13 @@ bool vw_gpio_init(vw_gpio *config, uint8_t size)
 #ifdef CONFIG_ESPI_ASPEED
 	espi_dev = device_get_binding("ESPI");
 #else
+	#if DT_NODE_HAS_STATUS(DT_NODELABEL(espi0), okay)
 	espi_dev = DEVICE_DT_GET(DT_NODELABEL(espi0));
+	#else
+	espi_dev = NULL;
+	#endif
 #endif
-	if (!espi_dev) {
+	if (!espi_dev || !device_is_ready(espi_dev)) {
 		LOG_ERR("failed to get espi device");
 		return false;
 	}

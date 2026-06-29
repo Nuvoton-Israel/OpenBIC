@@ -20,6 +20,8 @@
 
 void kcs_init(void)
 {
+#if defined(CONFIG_IPMI_KCS_ASPEED) || defined(CONFIG_IPMI_KCS_NPCM)
 	char *kcs_config[] = { "KCS1" };
 	kcs_device_init(kcs_config, ARRAY_SIZE(kcs_config));
+#endif
 }

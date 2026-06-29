@@ -93,7 +93,9 @@ void pal_pre_init()
 void pal_post_init()
 {
 	plat_mctp_init();
+#if defined(CONFIG_SHM_NPCM) || defined(CONFIG_SNOOP_ASPEED)
 	snoop_init();
+#endif
 	kcs_init();
 	plat_isr_init();
 	edaf_npcm_init();
