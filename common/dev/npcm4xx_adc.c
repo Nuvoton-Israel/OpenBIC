@@ -30,7 +30,7 @@ enum adc_device_idx { dsadc, ADC_NUM };
 #define ADC_CHANNEL_COUNT 24
 #define BUFFER_SIZE 1
 
-#if DT_NODE_EXISTS(DT_NODELABEL(dsadc))
+#if defined(CONFIG_ADC_NPCM) && DT_NODE_HAS_STATUS(DT_NODELABEL(dsadc), okay)
 #define DEV_ADC0
 #endif
 
