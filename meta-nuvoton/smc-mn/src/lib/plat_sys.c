@@ -19,6 +19,7 @@
 #include "hal_wdt.h"
 #include "util_sys.h"
 #include <zephyr/drivers/watchdog.h>
+#include <zephyr/sys/printk.h>
 
 /* give a chance since we may need upgrade fw before reboot system */
 #define REBOOT_WDT_TIMEOUT (30 * 1000) /* 30s */
