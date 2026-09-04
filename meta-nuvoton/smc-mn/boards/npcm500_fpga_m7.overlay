@@ -1,0 +1,448 @@
+#include <zephyr/dt-bindings/flash_controller/npcx_fiu_qspi.h>
+#include <zephyr/dt-bindings/flash_controller/npcm_qspi.h>
+
+/* Remove the chip SRAM node so the label can be reassigned to FPGA RAM at 0x0 */
+/delete-node/ &sram0;
+
+/ {
+	chosen {
+		/* Base SoC DTS pins zephyr,flash to &int_flash (w25q16 under qspi_spim).
+		 * qspi_spim is disabled below for FPGA M7 and CONFIG_FLASH=n, so clear
+		 * the chosen to avoid flash_map/partition code resolving a disabled node. */
+		/delete-property/ zephyr,flash;
+		zephyr,sram = &sram0;
+		zephyr,shell-uart = &uart3;
+		zephyr,console = &uart3;
+	};
+
+	/* FPGA 1MB SRAM at 0x0 - bootloader copies FW here; code + data run from this region */
+	sram0: memory@0 {
+		compatible = "mmio-sram";
+		reg = <0x0 DT_SIZE_M(1)>;
+	};
+
+	/* Caliptra MCI mailboxes (MCU_MBOX0/1) - M7-side view.
+	 * MCI block base 0x20000000; each instance has a 16 KB SRAM and a
+	 * separate CSR block (CSR at SRAM base + 0x200000).
+	 */
+	caliptra_mci_mbox0: mailbox@20400000 {
+		compatible = "nuvoton,npcm-caliptra-mci-mbox";
+		reg = <0x20400000 0x4000>, <0x20600000 0x28>;
+		reg-names = "sram", "csr";
+		sram-size = <0x4000>;
+		poll-interval-ms = <5>;
+		#mbox-cells = <1>;
+		status = "okay";
+	};
+
+	caliptra_mci_mbox1: mailbox@20800000 {
+		compatible = "nuvoton,npcm-caliptra-mci-mbox";
+		reg = <0x20800000 0x4000>, <0x20a00000 0x28>;
+		reg-names = "sram", "csr";
+		sram-size = <0x4000>;
+		poll-interval-ms = <5>;
+		#mbox-cells = <1>;
+		status = "okay";
+	};
+
+};
+
+/* Override clock controller for FPGA - use 20MHz fixed clock */
+&pcc {
+	clock-frequency = <DT_FREQ_M(10)>; /* OFMCLK runs at 10MHz */
+	core-prescaler = <1>; /* CORE_CLK runs at 20MHz */
+	apb1-prescaler = <1>; /* APB1_CLK runs at 20MHz */
+	apb2-prescaler = <1>; /* APB2_CLK runs at 20MHz */
+	apb3-prescaler = <1>; /* APB3_CLK runs at 20MHz */
+	ahb6-prescaler = <1>; /* AHB6_CLK runs at 20MHz */
+	fiu-prescaler = <1>; /* FIU_CLK runs at 20MHz */
+	i3c-tc-prescaler = <1>; /* I3C_TC_CLK runs at 20MHz */
+};
+
+/* Enable ITIM32 timers for testing (timer1 excluded - used as system tick) */
+&timer2 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+&timer3 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+&timer4 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+&timer5 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+&timer6 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+/*
+ * FPGA flash devices: W25Q16JV (2 MB, 3-byte addressing only).
+ * FIU0 hosts two SPI-NOR chips (SHD + BACK roles).
+ * FIU1 hosts QSPI HyperRAM (Winbond W956D4NKR, 8 MB).
+ * FIU2 hosts MCP internal SPI-NOR (W25Q16JV, 2 MB).
+ *
+ * Override existing nodes via their labels to use the NPCX driver with the
+ * NPCM compat shim. Using label overrides avoids duplicate reg= conflicts
+ * with the base npcm500_evb.dts nodes at the same bus addresses.
+ * enter-4byte-addr = <0>: W25Q16 is 3-byte only; do not issue EN4B (0xB7).
+ */
+
+/* FIU0 SHD flash: W25Q16JV @ SW_CS1, GPIO44, DRA mapped at 0xC0000000.
+ * Also exposes the 'ext_flash' label expected by the FLM test app.
+ */
+ext_flash: &ext_flash_shd {
+	compatible = "nuvoton,npcm-nor";
+	size = <DT_SIZE_M(2 * 8)>;
+	enter-4byte-addr = <0>;
+	qspi-flags = <NPCX_QSPI_SW_CS1>;
+	mapped-addr = <0xC0000000>;
+	pinctrl-0 = <&fiu0_shd_cs_io0_io1_clk_gpio44_45_46_47
+		     &fiu0_shd_quad_io2_io3_clk_gpio55_56>;
+	pinctrl-names = "default";
+};
+
+/* FIU0 BACK flash: W25Q16JV @ SW_CS2, GPIO23, DRA mapped at 0xD0000000 */
+&ext_flash_back {
+	compatible = "nuvoton,npcm-nor";
+	size = <DT_SIZE_M(2 * 8)>;
+	enter-4byte-addr = <0>;
+	status = "okay";
+	qspi-flags = <NPCX_QSPI_SW_CS2>;
+	mapped-addr = <0xD0000000>;
+	pinctrl-0 = <&fiu0_pvt_cs_io0_io1_clk_gpio23_45_46_47
+		     &fiu0_shd_quad_io2_io3_clk_gpio55_56>;
+	pinctrl-names = "default";
+};
+
+/*
+ * FIU1: HyperRAM / QSPI pSRAM (SPI6) -- enabled for FPGA FIU testing.
+ */
+/* FIU1: W956D4NKR HyperRAM @ SW_CS1, mapped at 0x90000000 */
+&ext_hyperram {
+	compatible = "nuvoton,npcm-nor";
+	size = <DT_SIZE_M(8 * 8)>;
+	enter-4byte-addr = <0>;
+	/* NPCM_QSPI_QPI_MODE: tells lock_configure to set Q_P_EN for 4-4-4 QPI.
+	 * Without this flag, lock_configure clears Q_P_EN to 0x00 (SPI mode),
+	 * causing JEDEC reads to return 0xFF after pSRAM enters QPI via 0x38. */
+	qspi-flags = <(NPCX_QSPI_SW_CS1 | NPCM_QSPI_QPI_MODE)>;
+	mapped-addr = <0x90000000>;
+	rd-mode = "NPCM_RD_MODE_FAST_DUAL";
+};
+
+/*
+ * FIU2: MCP internal flash (SPI2) -- enabled for FPGA FIU testing.
+ */
+/* FIU2: MCP W25Q16JV @ SW_CS0, mapped at 0xB0000000.
+ * Also exposes the 'mcp_flash' label expected by fiu.c.
+ */
+mcp_flash: &ext_flash_mcp {
+	compatible = "nuvoton,npcm-nor";
+	size = <DT_SIZE_M(2 * 8)>;
+	enter-4byte-addr = <0>;
+	qspi-flags = <NPCX_QSPI_SW_CS0>;
+	mapped-addr = <0xB0000000>;
+};
+
+&espi_taf {
+	status = "okay";
+	mapped-addr = <0x70000000>;
+};
+
+&i2c1a {
+	status = "okay";
+	eeprom1: eeprom1@77 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x77>;
+		size = <256>;
+	};
+	eeprom2: eeprom2@76 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x76>;
+		size = <256>;
+	};
+	eeprom3: eeprom3@75 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x75>;
+		size = <256>;
+	};
+	eeprom4: eeprom4@74 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x74>;
+		size = <256>;
+	};
+	eeprom5: eeprom5@73 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x73>;
+		size = <256>;
+	};
+	eeprom6: eeprom6@72 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x72>;
+		size = <256>;
+	};
+	eeprom7: eeprom7@71 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x71>;
+		size = <256>;
+	};
+	eeprom8: eeprom8@70 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x70>;
+		size = <256>;
+	};
+	eeprom9: eeprom9@6f {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x6f>;
+		size = <256>;
+	};
+	eeprom10: eeprom10@6e {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x6e>;
+		size = <256>;
+	};
+};
+
+&i2c2a {
+	status = "okay";
+	eeprom11: eeprom11@77 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x77>;
+		size = <256>;
+	};
+	eeprom12: eeprom12@76 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x76>;
+		size = <256>;
+	};
+	eeprom13: eeprom13@75 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x75>;
+		size = <256>;
+	};
+	eeprom14: eeprom14@74 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x74>;
+		size = <256>;
+	};
+	eeprom15: eeprom15@73 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x73>;
+		size = <256>;
+	};
+	eeprom16: eeprom16@72 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x72>;
+		size = <256>;
+	};
+	eeprom17: eeprom17@71 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x71>;
+		size = <256>;
+	};
+	eeprom18: eeprom18@70 {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x70>;
+		size = <256>;
+	};
+	eeprom19: eeprom19@6f {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x6f>;
+		size = <256>;
+	};
+	eeprom20: eeprom20@6e {
+		compatible = "zephyr,i2c-target-eeprom";
+		reg = <0x6e>;
+		size = <256>;
+	};
+};
+
+&spip1 {
+	spi_spip1_cs0: flash@0 {
+		compatible ="jedec,spi-nor";
+		/* slave */
+		reg = <0>;
+		size = <DT_SIZE_M(64 * 8)>;
+		spi-max-frequency = <48000000>;
+		jedec-id = [ef 40 12];
+		status = "disabled";
+	};
+};
+
+/* Disable DSADC */
+&dsadc {
+	status = "disabled";
+};
+
+/* Disable SARADC */
+&saradc {
+	status = "disabled";
+};
+
+/* Enable i3c1 — boots as target; role switchable at runtime via option 'c' */
+&i3c1 {
+	status = "okay";
+	i3c-scl-hz = <1000000>;
+	i3c-od-scl-hz = <400000>;
+	i2c-scl-hz = <100000>;
+
+	/* Own identity advertised during DAA when acting as target */
+	bcr = <0x26>;
+	tgt-pid = <0x00000632 0x12344567>;
+};
+
+/* Enable i3c2 — boots as master; role switchable at runtime via option 'c' */
+&i3c2 {
+	status = "okay";
+	i3c-scl-hz = <1000000>;
+	i3c-od-scl-hz = <400000>;
+	i2c-scl-hz = <100000>;
+
+	/* Own identity advertised during DAA when acting as target */
+	bcr = <0x26>;
+	tgt-pid = <0x00000632 0x12344566>;
+};
+
+/*
+ * Placeholder DesignWare I3C controller on i3c3, awaiting FPGA bring-up.
+ * reg is kept at the i3c3 slot (0x40004400) so the node's unit address
+ * matches its reg base; update it once the real DW CSR base is confirmed.
+ */
+&i3c3 {
+	compatible = "snps,designware-i3c";
+	reg = <0x40004400 0x1000>;
+	/delete-property/ reg-names;
+	/delete-property/ i3c-od-scl-hz;
+	/delete-property/ bcr;
+	/delete-property/ tgt-pid;
+	/delete-node/ i3c3_dev0;
+	clocks = <&pcc NPCM_CLOCK_I3CI>;
+	i3c-scl-hz = <2220000>;
+	i2c-scl-hz = <400000>;
+	status = "okay";
+};
+
+/* Disable i3c5 */
+&i3c5 {
+	status = "disabled";
+};
+
+/* Disable i3c6 */
+&i3c6 {
+	status = "disabled";
+};
+
+/* No SPIM in npcm500 */
+&qspi_spim {
+	status = "disabled";
+
+	int_flash: w25q16@80000 {
+		status = "disabled";
+	};
+};
+
+&spip1 {
+	status = "disabled";
+	spi_spip1_cs0: flash@0 {
+		status = "disabled";
+	};
+};
+
+/*
+ * All 8 PWM modules enabled for FPGA MFT testing.
+ * The MFT test suite selects which PWM to drive at runtime.
+ * One PWM at a time is connected (via jumper/FPGA mux) to TA2 (GPIO37).
+ *
+ * DTS node → HW module → GPIO pin
+ * &pwm2  → PWM_1 → GPIO04
+ * &pwm3  → PWM_2 → GPIO36
+ * &pwm5  → PWM_4 → GPIOA0
+ * &pwm6  → PWM_5 → GPIOA3
+ * &pwm7  → PWM_6 → GPIOA5
+ * &pwm8  → PWM_7 → GPIO00
+ * &pwm9  → PWM_8 → GPIO02
+ * &pwm10 → PWM_9 → GPIO06
+ */
+&pwm2 {
+	status = "disabled";
+};
+
+&pwm3 {
+	status = "disabled";
+};
+
+&pwm5 {
+	status = "disabled";
+};
+
+&pwm6 {
+	status = "disabled";
+};
+
+&pwm7 {
+	status = "disabled";
+};
+
+&pwm8 {
+	status = "disabled";
+};
+
+&pwm9 {
+	status = "disabled";
+};
+
+&pwm10 {
+	status = "disabled";
+};
+
+/*
+ * MFT tachometer configuration for FPGA.
+ * Override to use APB1 clock (10MHz) instead of LFCLK (32.768kHz)
+ * since LFCLK may not be stable/available on FPGA.
+ * sample-clk = 100kHz keeps the 16-bit counter and q31 RPM in range.
+ *
+ * All 3 MFTs support MFT_IN_SEL to select TA0-TA9 at runtime.
+ * All TA pinctrl entries are included so GPIO mux is pre-configured at boot.
+ *
+ * WARNING: Enabling all TA pins may conflict with other pin functions
+ *          (EMAC, USB2.0, I3C5, JTAG2). Set status="disabled" if MFT
+ *          testing is not needed to avoid pin mux conflicts.
+ *
+ *   TA0 = GPIO83 (tach0_gpio83)  | shares I3C5_SDA
+ *   TA1 = GPIO05 (tach1_gpio05)  | shares EMAC_TX_EN
+ *   TA2 = GPIO37 (tach2_gpio37)  |
+ *   TA3 = GPIO81 (tach3_gpio81)  | shares JTAG2_TDI
+ *   TA4 = GPIOA1 (tach4_gpioa1)  |
+ *   TA5 = GPIOA4 (tach5_gpioa4)  |
+ *   TA6 = GPIOA6 (tach6_gpioa6)  | shares USB2.0_CLK
+ *   TA7 = GPIO01 (tach7_gpio01)  | shares EMAC_RXD0
+ *   TA8 = GPIO03 (tach8_gpio03)  | shares EMAC_TXD1
+ *   TA9 = GPIO07 (tach9_gpio07)  | shares EMAC_MDC
+ */
+&tach1 {
+	status = "disabled";
+};
+
+&tach2 {
+	status = "disabled";
+};
+
+&tach3 {
+	status = "disabled";
+};
+
+&usbd20 {
+	status = "okay";
+	pinctrl-0 = <&usbdphy_en_clk_external>;
+	pinctrl-names = "default";
+};

@@ -1,0 +1,53 @@
+# Copyright (c) 2025 Nuvoton Technology Corporation.
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "NPCM500 Test Application Configuration"
+
+config NPCM500_FPGA
+	bool "NPCM500 FPGA target"
+	depends on BOARD_NPCM500_EVB
+	select CLOCK_CONTROL_NPCM_FPGA
+	select ICACHE
+	select DCACHE
+	select CACHE_MANAGEMENT
+	select SOC_RESET_HOOK
+	select NPCM500_FPGA_INIT_ARM_REGISTERS
+	select NPCM500_FPGA_REBOOT_TYPE_LOG
+	help
+	  Target the NPCM500 FPGA platform instead of silicon EVB.
+
+	  Selects the FPGA clock driver (bypasses PLL; uses fixed oscillator
+	  input), enables I-cache and D-cache with CMSIS cache management
+	  APIs, zeroes ARM GPRs at reset to suppress RTL X-state propagation
+	  into C code, and logs the kernel reboot type to scratchpad1.
+
+config NPCM500_FPGA_INIT_ARM_REGISTERS
+	bool "Zero ARM GPRs at reset to suppress RTL X-state"
+	depends on NPCM500_FPGA
+	help
+	  Insert a pure-assembly r0-r12 zeroing sequence in reset.S
+	  immediately before the branch to z_prep_c().
+
+	  On RTL simulation and FPGA platforms, uninitialized registers
+	  carry X (unknown) state from power-on. If X-state propagates into
+	  C code it can corrupt conditionals and data comparisons in ways
+	  that do not occur on silicon (where reset values are defined).
+
+	  The zeroing is placed after all bl calls in reset.S so that no
+	  C function epilogue can restore callee-saved registers from the
+	  stack and undo it. Automatically selected by NPCM500_FPGA.
+
+config NPCM500_FPGA_REBOOT_TYPE_LOG
+	bool "Log kernel reboot type to scratchpad1"
+	depends on NPCM500_FPGA
+	help
+	  Record the kernel reboot type in CR_GLUE scratchpad register 1,
+	  bits [15:8], before the watchdog reset issued by sys_arch_reboot():
+	  a warm reboot stores 1, a cold reboot (and any other direct caller)
+	  stores 0.
+
+	  The scratchpad survives the watchdog reset, so post-reset code can
+	  read SPAD1[15:8] to learn how the SoC was last rebooted. This is an
+	  FPGA bring-up aid. Automatically selected by NPCM500_FPGA.
+
+source "Kconfig.zephyr"
