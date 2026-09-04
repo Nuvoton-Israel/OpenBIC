@@ -62,10 +62,16 @@ __weak int main(void)
 	printf("Hello, welcome to %s %s %x%x.%x.%x\n", PLATFORM_NAME, PROJECT_NAME, BIC_FW_YEAR_MSB,
 	       BIC_FW_YEAR_LSB, BIC_FW_WEEK, BIC_FW_VER);
 
+#ifdef CONFIG_WATCHDOG
 	wdt_init();
+#endif
 	util_init_timer();
+#ifdef CONFIG_I2C
 	util_init_I2C();
+#endif
+#ifdef CONFIG_I3C
 	util_init_i3c();
+#endif
 	pal_pre_init();
 	sensor_init();
 #ifdef ENABLE_PLDM_SENSOR

@@ -45,6 +45,7 @@ void pal_pre_init()
 	/* Init platform config */
 	init_platform_config();
 
+#ifdef CONFIG_I2C
 	/* init i2c target */
 	for (int index = 0; index < MAX_TARGET_NUM; index++) {
 		if (I2C_TARGET_ENABLE_TABLE[index])
@@ -52,6 +53,7 @@ void pal_pre_init()
 				index, (struct _i2c_target_config *)&I2C_TARGET_CONFIG_TABLE[index],
 				1);
 	}
+#endif
 
 	if (!pal_load_vw_gpio_config()) {
 		LOG_ERR("failed to initialize vw gpio\n");

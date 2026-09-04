@@ -46,6 +46,7 @@ uint8_t plat_eid = MCTP_DEFAULT_ENDPOINT;
 
 static mctp_port plat_mctp_port[] = {
 	{
+#ifdef ENABLE_MCTP_I3C
 #ifdef TEST_I3C_TARGET_BIC
 		.conf.i3c_conf.addr = I3C_STATIC_ADDR_BIC_SD,
 		.conf.i3c_conf.bus = I3C_BUS_TARGET_TO_BIC,
@@ -55,11 +56,14 @@ static mctp_port plat_mctp_port[] = {
 #endif
 		.medium_type = MCTP_MEDIUM_TYPE_TARGET_I3C
 	},
+#endif
+#ifdef CONFIG_I2C
 	{
 		.conf.smbus_conf.addr = I2C_ADDR_BIC,
 		.conf.smbus_conf.bus = I2C_BUS_TARGET_TO_BMC,
 		.medium_type = MCTP_MEDIUM_TYPE_SMBUS
 	},
+#endif
 	{
 		.channel_target = PLDM, 
 		.conf.usb_conf.addr = 0,
