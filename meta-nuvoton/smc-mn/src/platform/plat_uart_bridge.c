@@ -6,6 +6,7 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/device.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/sys/ring_buffer.h>
 #include <zephyr/usb/usb_device.h>
@@ -76,7 +77,16 @@ void plat_uart_bridge_init(void)
 	uint8_t c;
 	uint32_t dtr = 0U;
 
-	const struct device *acm_dev = device_get_binding("CDC_ACM_0");
+	const struct device *acm_dev = NULL;
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(cdc_acm_uart0), okay)
+	acm_dev = DEVICE_DT_GET(DT_NODELABEL(cdc_acm_uart0));
+	if (!device_is_ready(acm_dev)) {
+		acm_dev = NULL;
+	}
+#endif
+	if (!acm_dev) {
+		acm_dev = device_get_binding("CDC_ACM_0");
+	}
 	if (!acm_dev) {
 		LOG_ERR("CDC_ACM_0 device not found");
 		return;

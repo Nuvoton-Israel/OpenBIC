@@ -10,6 +10,12 @@
 	};
 };
 
+&usbd20 {
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+	};
+};
+
 &uart1 {
 	status = "okay";
 	current-speed = <115200>;

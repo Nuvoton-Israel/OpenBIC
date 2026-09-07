@@ -445,4 +445,7 @@ mcp_flash: &ext_flash_mcp {
 	status = "okay";
 	pinctrl-0 = <&usbdphy_en_clk_external>;
 	pinctrl-names = "default";
+	cdc_acm_uart0: cdc_acm_uart0 {
+		compatible = "zephyr,cdc-acm-uart";
+	};
 };

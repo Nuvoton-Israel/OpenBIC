@@ -15,6 +15,7 @@
  */
 
 #include <zephyr/device.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/usb/usb_device.h>
 #include <zephyr/logging/log.h>
@@ -191,7 +192,15 @@ void usb_dev_init(void)
 		return;
 	}
 
-	dev = device_get_binding(BMC_USB_PORT);
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(cdc_acm_uart0), okay)
+	dev = DEVICE_DT_GET(DT_NODELABEL(cdc_acm_uart0));
+	if (!device_is_ready(dev)) {
+		dev = NULL;
+	}
+#endif
+	if (!dev) {
+		dev = device_get_binding(BMC_USB_PORT);
+	}
 	if (!dev) {
 		LOG_ERR("CDC ACM device not found");
 		return;
