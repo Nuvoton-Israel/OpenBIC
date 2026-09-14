@@ -19,9 +19,22 @@ The documentation's [Getting Started Guide](https://docs.zephyrproject.org/lates
 
 ## Build OpenBIC project
 
+From the workspace root, use the following commands to build the default NPCM500 evaluation-board firmware.
+
+For the `npcm500-evb` prototype build (default configuration):
+
 ```ruby
-west -z zephyr  build -p always -b npcm500_evb openbic/meta-nuvoton/smc-mn
+west -z zephyr build -p always -b npcm500_evb openbic/meta-nuvoton/smc-mn
 ```
+
+For the FPGA M7 prototype build:
+
+```ruby
+west -z zephyr build -p always -b npcm500_evb openbic/meta-nuvoton/smc-mn -- -DEXTRA_CONF_FILE=boards/npcm500_fpga_m7.conf -DDTC_OVERLAY_FILE=boards/npcm500_fpga_m7.overlay
+```
+
+The generated firmware image is placed under the Zephyr build output directory and can be flashed with the standard `west flash` flow.
+
 ## Flash Programing Tool
 
 NPCM500 support J-LINK falsh programming.
