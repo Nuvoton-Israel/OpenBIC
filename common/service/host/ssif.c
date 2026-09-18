@@ -226,7 +226,8 @@ static bool ssif_pec_check(uint8_t addr, uint8_t *data, uint16_t len, uint8_t *i
  *
  * @return pec(crc8)
  */
-static uint8_t ssif_pec_get(uint8_t addr, uint8_t smb_cmd, uint8_t *data, uint16_t len)
+static uint8_t __attribute__((unused)) ssif_pec_get(uint8_t addr, uint8_t smb_cmd, uint8_t *data,
+						     uint16_t len)
 {
 	CHECK_NULL_ARG_WITH_RETURN(data, 0);
 

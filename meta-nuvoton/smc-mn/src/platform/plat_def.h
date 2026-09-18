@@ -23,6 +23,9 @@
 #define BMC_USB_PORT "CDC_ACM_0"
 // Disabled due to missing I3C target mode implementation in this Zephyr version
 #define ENABLE_MCTP_I3C
+#ifdef CONFIG_USB_DEVICE_OBMF
+#define ENABLE_MCTP_OBMF_I2C
+#endif
 #define ENABLE_PLDM
 //#define ENABLE_PLDM_SENSOR
 #define ENABLE_OEM_PLDM

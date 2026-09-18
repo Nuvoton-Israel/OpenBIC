@@ -10,7 +10,7 @@ manifest:
       remote: ntc
       repo-path: zephyr
       path: zephyr
-      revision: 9643fa4a12496610d0011a3c76d236800094544b
+      revision: 248e2d6c59cfca90fb338465980684564b4a0b82
       import: 
         name-allowlist:
           - cmsis

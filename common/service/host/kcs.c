@@ -41,8 +41,37 @@
 #include "pldm_smbios.h"
 #include "pldm_monitor.h"
 #endif
+#ifdef CONFIG_USB_DEVICE_OBMF
+#include "obmf.h"
+#endif
 
 LOG_MODULE_REGISTER(kcs);
+
+#ifdef CONFIG_USB_DEVICE_OBMF
+/* OBMF IPMI channel is request/response, so KCS must block for the reply. */
+static struct k_sem obmf_ipmi_rsp_sem;
+static struct {
+	uint8_t netfn_lun;
+	uint8_t cmd;
+	uint8_t cc;
+	uint8_t data[KCS_BUFF_SIZE];
+	uint16_t data_len;
+} obmf_ipmi_rsp_ctx;
+
+static void kcs_obmf_ipmi_rsp_cb(uint8_t netfn_lun, uint8_t cmd, uint8_t cc, const uint8_t *data,
+				 uint16_t data_len, void *ctx)
+{
+	ARG_UNUSED(ctx);
+	obmf_ipmi_rsp_ctx.netfn_lun = netfn_lun;
+	obmf_ipmi_rsp_ctx.cmd = cmd;
+	obmf_ipmi_rsp_ctx.cc = cc;
+	obmf_ipmi_rsp_ctx.data_len = MIN(data_len, sizeof(obmf_ipmi_rsp_ctx.data));
+	if (data && obmf_ipmi_rsp_ctx.data_len > 0) {
+		memcpy(obmf_ipmi_rsp_ctx.data, data, obmf_ipmi_rsp_ctx.data_len);
+	}
+	k_sem_give(&obmf_ipmi_rsp_sem);
+}
+#endif /* CONFIG_USB_DEVICE_OBMF */
 
 kcs_dev *kcs;
 static bool proc_kcs_ok = false;
@@ -437,7 +466,7 @@ static void kcs_read_task(void *arvg0, void *arvg1, void *arvg2)
 {
 	int rc = 0;
 	uint8_t ibuf[KCS_BUFF_SIZE];
-#if (!defined(ENABLE_PLDM) || defined(ENABLE_OEM_PLDM))
+#if (!defined(ENABLE_PLDM) || defined(ENABLE_OEM_PLDM)) && !defined(CONFIG_USB_DEVICE_OBMF)
 	ipmi_msg bridge_msg;
 #if MAX_IPMB_ID
 	ipmb_error status;
@@ -573,7 +602,43 @@ static void kcs_read_task(void *arvg0, void *arvg1, void *arvg2)
 				}
 			}
 			SAFE_FREE(kcs_buff); // SAFE FREE kcs_buff
-#if (!defined(ENABLE_PLDM) || defined(ENABLE_OEM_PLDM))
+#ifdef CONFIG_USB_DEVICE_OBMF
+			{
+				uint8_t netfn_lun = (req->netfn << 2);
+				uint16_t data_len = (rc > 2) ? (rc - 2) : 0;
+				int ret;
+
+				ret = obmf_ipmi_send(netfn_lun, req->cmd, data_len ? &ibuf[2] : NULL,
+						     data_len);
+				if (ret < 0) {
+					LOG_ERR("obmf_ipmi_send fail, rc=%d", ret);
+					continue;
+				}
+
+				if (k_sem_take(&obmf_ipmi_rsp_sem, K_MSEC(5000)) != 0) {
+					LOG_ERR("OBMF IPMI response timeout");
+					continue;
+				}
+
+				kcs_buff = malloc(3 + obmf_ipmi_rsp_ctx.data_len);
+				if (kcs_buff == NULL) {
+					LOG_ERR("Memory allocation failed");
+					continue;
+				}
+				kcs_buff[0] = ((obmf_ipmi_rsp_ctx.netfn_lun >> 2) | BIT(0)) << 2;
+				kcs_buff[1] = obmf_ipmi_rsp_ctx.cmd;
+				kcs_buff[2] = obmf_ipmi_rsp_ctx.cc;
+				if (obmf_ipmi_rsp_ctx.data_len > 0) {
+					memcpy(&kcs_buff[3], obmf_ipmi_rsp_ctx.data,
+					       obmf_ipmi_rsp_ctx.data_len);
+				}
+				if (!pal_immediate_respond_from_HOST(req->netfn, req->cmd)) {
+					kcs_write(kcs_inst->index, kcs_buff,
+						  3 + obmf_ipmi_rsp_ctx.data_len);
+				}
+				SAFE_FREE(kcs_buff);
+			}
+#elif (!defined(ENABLE_PLDM) || defined(ENABLE_OEM_PLDM))
 			bridge_msg.data_len = rc - 2; // exclude netfn, cmd
 			bridge_msg.seq_source = 0xff; // No seq for KCS
 			bridge_msg.InF_source = HOST_KCS_1 + kcs_inst->index;
@@ -637,13 +702,13 @@ static const struct device *get_kcs_device_by_name(const char *name)
 	}
 
 	if (strcasecmp(name, "KCS1") == 0) {
-		return DEVICE_DT_GET(DT_NODELABEL(kcs1));
+		return DEVICE_DT_GET_OR_NULL(DT_NODELABEL(kcs1));
 	} else if (strcasecmp(name, "KCS2") == 0) {
-		return DEVICE_DT_GET(DT_NODELABEL(kcs2));
+		return DEVICE_DT_GET_OR_NULL(DT_NODELABEL(kcs2));
 	} else if (strcasecmp(name, "KCS3") == 0) {
-		return DEVICE_DT_GET(DT_NODELABEL(kcs3));
+		return DEVICE_DT_GET_OR_NULL(DT_NODELABEL(kcs3));
 	} else if (strcasecmp(name, "KCS4") == 0) {
-		return DEVICE_DT_GET(DT_NODELABEL(kcs4));
+		return DEVICE_DT_GET_OR_NULL(DT_NODELABEL(kcs4));
 	}
 
 	LOG_ERR("Unknown KCS device name: %s", name);
@@ -688,6 +753,10 @@ void kcs_device_init(char **config, uint8_t size)
 		k_thread_name_set(&kcs_work_q.thread, "kcs_worker");
 		k_mutex_init(&mutex_use_count);
 #endif
+#endif
+#ifdef CONFIG_USB_DEVICE_OBMF
+	k_sem_init(&obmf_ipmi_rsp_sem, 0, 1);
+	obmf_register_ipmi_rsp_cb(kcs_obmf_ipmi_rsp_cb, NULL);
 #endif
 
 	return;

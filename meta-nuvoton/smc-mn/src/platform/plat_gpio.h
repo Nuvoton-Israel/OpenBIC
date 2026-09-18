@@ -181,4 +181,6 @@ extern enum _GPIO_NUMS_ GPIO_NUMS;
 
 extern char *gpio_name[];
 
+bool pal_load_obmf_smc_gpio_config(void);
+
 #endif

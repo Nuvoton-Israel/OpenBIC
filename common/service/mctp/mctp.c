@@ -15,6 +15,9 @@
  */
 
 #include "mctp.h"
+#ifdef ENABLE_MCTP_OBMF_I2C
+#include "mctp_obmf_i2c.h"
+#endif
 #include <zephyr/logging/log.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -82,6 +85,19 @@ static uint8_t set_thread_name(mctp *mctp_inst)
 			 "mctptx_%02x_%02x_%02x", mctp_inst->medium_type, smbus_conf->bus,
 			 smbus_conf->addr);
 		break;
+#ifdef ENABLE_MCTP_OBMF_I2C
+	case MCTP_MEDIUM_TYPE_OBMF_I2C:
+		LOG_DBG("medium_type: obmf_i2c");
+		const mctp_smbus_conf *obmf_i2c_conf =
+			(const mctp_smbus_conf *)&mctp_inst->medium_conf;
+		snprintf(mctp_inst->mctp_rx_task_name, sizeof(mctp_inst->mctp_rx_task_name),
+			 "mctprx_%02x_%02x_%02x", mctp_inst->medium_type, obmf_i2c_conf->bus,
+			 obmf_i2c_conf->addr);
+		snprintf(mctp_inst->mctp_tx_task_name, sizeof(mctp_inst->mctp_tx_task_name),
+			 "mctptx_%02x_%02x_%02x", mctp_inst->medium_type, obmf_i2c_conf->bus,
+			 obmf_i2c_conf->addr);
+		break;
+#endif
 	case MCTP_MEDIUM_TYPE_CONTROLLER_I3C:
 	case MCTP_MEDIUM_TYPE_TARGET_I3C:
 		LOG_DBG("medium_type: i3c");
@@ -128,6 +144,11 @@ static uint8_t mctp_medium_init(mctp *mctp_inst, mctp_medium_conf medium_conf)
 		ret = mctp_smbus_init(mctp_inst, medium_conf);
 		break;
 #endif
+#ifdef ENABLE_MCTP_OBMF_I2C
+	case MCTP_MEDIUM_TYPE_OBMF_I2C:
+		ret = mctp_obmf_i2c_init(mctp_inst, medium_conf);
+		break;
+#endif
 #ifdef ENABLE_MCTP_I3C
 	case MCTP_MEDIUM_TYPE_TARGET_I3C:
 		ret = mctp_i3c_target_init(mctp_inst, medium_conf);
@@ -154,6 +175,11 @@ static uint8_t mctp_medium_deinit(mctp *mctp_inst)
 #ifdef CONFIG_I2C
 	case MCTP_MEDIUM_TYPE_SMBUS:
 		mctp_smbus_deinit(mctp_inst);
+		break;
+#endif
+#ifdef ENABLE_MCTP_OBMF_I2C
+	case MCTP_MEDIUM_TYPE_OBMF_I2C:
+		mctp_obmf_i2c_deinit(mctp_inst);
 		break;
 #endif
 #ifdef ENABLE_MCTP_I3C
@@ -836,6 +862,11 @@ __weak int pal_find_bus_in_mctp_port(mctp_port *p)
 	case MCTP_MEDIUM_TYPE_SMBUS:
 		bus = p->conf.smbus_conf.bus;
 		break;
+#ifdef ENABLE_MCTP_OBMF_I2C
+	case MCTP_MEDIUM_TYPE_OBMF_I2C:
+		bus = p->conf.smbus_conf.bus;
+		break;
+#endif
 	case MCTP_MEDIUM_TYPE_TARGET_I3C:
 	case MCTP_MEDIUM_TYPE_CONTROLLER_I3C:
 		bus = p->conf.i3c_conf.bus;

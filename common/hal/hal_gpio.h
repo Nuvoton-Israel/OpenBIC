@@ -153,4 +153,8 @@ int gpio_conf(uint8_t gpio_num, int dir);
 int gpio_get_direction(uint8_t gpio_num);
 void scu_init(SCU_CFG cfg[], size_t size);
 
+#ifdef CONFIG_USB_DEVICE_OBMF
+void plat_obmf_gpio_irq_cb(uint8_t gpio_num);
+#endif
+
 #endif

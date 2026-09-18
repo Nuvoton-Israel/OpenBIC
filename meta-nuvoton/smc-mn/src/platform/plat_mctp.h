@@ -29,6 +29,8 @@
 /* i2c 8 bit address */
 #define I2C_ADDR_BIC		0x20
 #define I2C_ADDR_BMC		0x22
+#define I2C_ADDR_BMC_B_OBMF_BUS1	0x24
+#define I2C_ADDR_BMC_B_OBMF_BUS2	0x28
 /* use i2c0 */
 #define I2C_BUS_PLDM I2C_BUS1
 #define I2C_BUS_TARGET_TO_BMC	I2C_BUS1
@@ -38,6 +40,8 @@
 #define MCTP_EID_BMC_I2C	0x15
 #define MCTP_EID_BMC_I3C	0x08
 #define MCTP_EID_BMC_SERIAL	0x08
+#define MCTP_EID_BMC_OBMF_I2C_BUS1	0x16
+#define MCTP_EID_BMC_OBMF_I2C_BUS2	0x17
 
 #define MCTP_EID_BIC_I3C_WF	0x12
 #define MCTP_EID_BIC_I3C_FF	0x13
@@ -55,6 +59,9 @@
 /* i3c dev bus */
 /* Normal use bus, BMC (1.8v) <-> BIC (1.8v) */
 #define I3C_BUS_TARGET_TO_BMC		5
+
+#define OBMF_I2C_MCTP_BUS_1		0xFE
+#define OBMF_I2C_MCTP_BUS_2		0xFD
 
 /* Test use bus, BIC (3.3v) <-> BIC (3.3v) */
 #define I3C_BUS_CONTROLLER_TO_BIC	4

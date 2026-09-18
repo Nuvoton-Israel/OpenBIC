@@ -20,7 +20,7 @@
 #include "version.h"
 
 #define PLATFORM_NAME "SMC NPCM400"
-#define PROJECT_NAME "POC"
+#define PROJECT_NAME "OBMF"
 #define PROJECT_STAGE DVT
 
 /*

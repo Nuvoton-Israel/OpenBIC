@@ -1256,13 +1256,14 @@ __weak void OEM_1S_GET_SET_BIC_VGPIO(ipmi_msg *msg)
 	CHECK_NULL_ARG(msg);
 
 	switch (msg->data[0]) {
-	case GET_VGPIO_DIRECTION_AND_STATUS:
+	case GET_VGPIO_DIRECTION_AND_STATUS: {
 		if (msg->data_len != 2) {
 			msg->completion_code = CC_INVALID_LENGTH;
 			msg->data_len = 0;
 			return;
 		}
 
+#ifdef CONFIG_ESPI_ASPEED
 		if (vw_gpio_get(msg->data[1], &msg->data[2])) {
 			msg->completion_code = CC_SUCCESS;
 			msg->data_len = 4;
@@ -1271,7 +1272,24 @@ __weak void OEM_1S_GET_SET_BIC_VGPIO(ipmi_msg *msg)
 			msg->data_len = 0;
 			return;
 		}
+#else
+		uint8_t pin = msg->data[1];
+		int vgpio_val = vw_gpio_get(pin);
+
+		if (vgpio_val >= 0) {
+			msg->data[2] = (pin >= VW_GPIO_INPUT_START) ? VW_GPIO_DIR_INPUT :
+								       VW_GPIO_DIR_OUTPUT;
+			msg->data[3] = vgpio_val ? 1 : 0;
+			msg->completion_code = CC_SUCCESS;
+			msg->data_len = 4;
+		} else {
+			msg->completion_code = CC_UNSPECIFIED_ERROR;
+			msg->data_len = 0;
+			return;
+		}
+#endif
 		break;
+	}
 	case SET_VGPIO_STATUS:
 		if (msg->data_len != 3) {
 			msg->completion_code = CC_INVALID_LENGTH;
@@ -1279,7 +1297,11 @@ __weak void OEM_1S_GET_SET_BIC_VGPIO(ipmi_msg *msg)
 			return;
 		}
 
+#ifdef CONFIG_ESPI_ASPEED
 		if (vw_gpio_set(msg->data[1], msg->data[2])) {
+#else
+		if (vw_gpio_set(msg->data[1], msg->data[2]) == 0) {
+#endif
 			msg->completion_code = CC_SUCCESS;
 			msg->data_len = 1;
 		} else {

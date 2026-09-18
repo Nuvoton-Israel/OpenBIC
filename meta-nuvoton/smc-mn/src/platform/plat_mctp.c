@@ -45,8 +45,8 @@ K_WORK_DEFINE(send_cmd_work, send_cmd_to_dev_handler);
 uint8_t plat_eid = MCTP_DEFAULT_ENDPOINT;
 
 static mctp_port plat_mctp_port[] = {
-	{
 #ifdef ENABLE_MCTP_I3C
+	{
 #ifdef TEST_I3C_TARGET_BIC
 		.conf.i3c_conf.addr = I3C_STATIC_ADDR_BIC_SD,
 		.conf.i3c_conf.bus = I3C_BUS_TARGET_TO_BIC,
@@ -62,6 +62,18 @@ static mctp_port plat_mctp_port[] = {
 		.conf.smbus_conf.addr = I2C_ADDR_BIC,
 		.conf.smbus_conf.bus = I2C_BUS_TARGET_TO_BMC,
 		.medium_type = MCTP_MEDIUM_TYPE_SMBUS
+	},
+#endif
+#ifdef ENABLE_MCTP_OBMF_I2C
+	{
+		.conf.smbus_conf.addr = I2C_ADDR_BIC,
+		.conf.smbus_conf.bus = I2C_BUS1,
+		.medium_type = MCTP_MEDIUM_TYPE_OBMF_I2C
+	},
+	{
+		.conf.smbus_conf.addr = I2C_ADDR_BIC,
+		.conf.smbus_conf.bus = I2C_BUS2,
+		.medium_type = MCTP_MEDIUM_TYPE_OBMF_I2C
 	},
 #endif
 	{
@@ -88,11 +100,46 @@ static mctp_route_entry plat_mctp_route_tbl[] = {
 	{ MCTP_EID_BMC_I2C, I2C_BUS_TARGET_TO_BMC, I2C_ADDR_BMC, .set_endpoint = false},
 	{ MCTP_EID_BMC_I3C, I3C_BUS_TARGET_TO_BMC, I3C_STATIC_ADDR_BMC, .set_endpoint = false},
 	{ MCTP_EID_BMC_SERIAL, 0x0, 0x0, .set_endpoint = false},
+#ifdef ENABLE_MCTP_OBMF_I2C
+	{ MCTP_EID_BMC_OBMF_I2C_BUS1, OBMF_I2C_MCTP_BUS_1,
+	  I2C_ADDR_BMC_B_OBMF_BUS1, .set_endpoint = false},
+	{ MCTP_EID_BMC_OBMF_I2C_BUS2, OBMF_I2C_MCTP_BUS_2,
+	  I2C_ADDR_BMC_B_OBMF_BUS2, .set_endpoint = false},
+#endif
 #ifdef TEST_I3C_CONTROLLER_BIC
 	{ MCTP_EID_BIC_I3C_WF, I3C_BUS_CONTROLLER_TO_BIC, I3C_STATIC_ADDR_BIC_WF, .set_endpoint = true},
 	{ MCTP_EID_BIC_I3C_FF, I3C_BUS_CONTROLLER_TO_BIC, I3C_STATIC_ADDR_BIC_FF, .set_endpoint = true},
 #endif
 };
+
+#ifdef ENABLE_MCTP_OBMF_I2C
+static mctp *find_mctp_obmf_by_sentinel(uint8_t sentinel)
+{
+	uint8_t bus;
+
+	switch (sentinel) {
+	case OBMF_I2C_MCTP_BUS_1:
+		bus = I2C_BUS1;
+		break;
+	case OBMF_I2C_MCTP_BUS_2:
+		bus = I2C_BUS2;
+		break;
+	default:
+		return NULL;
+	}
+
+	for (uint8_t i = 0; i < ARRAY_SIZE(plat_mctp_port); i++) {
+		mctp_port *port = &plat_mctp_port[i];
+
+		if (port->medium_type == MCTP_MEDIUM_TYPE_OBMF_I2C &&
+		    port->conf.smbus_conf.bus == bus) {
+			return port->mctp_inst;
+		}
+	}
+
+	return NULL;
+}
+#endif
 
 mctp *find_mctp_by_medium_type(uint8_t type)
 {
@@ -125,6 +172,12 @@ mctp *find_mctp_by_bus(uint8_t bus)
 			if (bus == p->conf.usb_conf.bus) {
 				return p->mctp_inst;
 			}
+#ifdef ENABLE_MCTP_OBMF_I2C
+		} else if (p->medium_type == MCTP_MEDIUM_TYPE_OBMF_I2C) {
+			if (bus == p->conf.smbus_conf.bus) {
+				return p->mctp_inst;
+			}
+#endif
 		} else {
 			LOG_ERR("Unknown medium type:0x%x\n", p->medium_type);
 			return NULL;
@@ -153,6 +206,13 @@ mctp *find_mctp_by_addr_and_bus(uint8_t addr, uint8_t bus)
 			if ((bus == p->conf.usb_conf.bus) && (addr == 0)) {
 				return p->mctp_inst;
 			}
+#ifdef ENABLE_MCTP_OBMF_I2C
+		} else if (p->medium_type == MCTP_MEDIUM_TYPE_OBMF_I2C) {
+			if ((bus == p->conf.smbus_conf.bus) &&
+			    (addr == p->conf.smbus_conf.addr)) {
+				return p->mctp_inst;
+			}
+#endif
 		} else {
 			LOG_ERR("Unknown medium type:0x%x\n", p->medium_type);
 			return NULL;
@@ -181,6 +241,11 @@ mctp *find_mctp_by_addr(uint8_t addr)
 			if (addr == 0) {
 				return p->mctp_inst;
 			}
+#ifdef ENABLE_MCTP_OBMF_I2C
+		} else if (p->medium_type == MCTP_MEDIUM_TYPE_OBMF_I2C) {
+			/* OBMF I2C is a TX bridge and is selected by route sentinel. */
+			continue;
+#endif
 		} else {
 			LOG_ERR("Unknown medium type");
 			return NULL;
@@ -231,10 +296,24 @@ static uint8_t get_mctp_route_info(uint8_t dest_endpoint, void **mctp_inst,
 	for (i = 0; i < ARRAY_SIZE(plat_mctp_route_tbl); i++) {
 		mctp_route_entry *p = plat_mctp_route_tbl + i;
 		if (p->endpoint == dest_endpoint) {
-			*mctp_inst = find_mctp_by_addr_and_bus(p->addr, p->bus);
+			if (p->bus == OBMF_I2C_MCTP_BUS_1 ||
+			    p->bus == OBMF_I2C_MCTP_BUS_2) {
+#ifdef ENABLE_MCTP_OBMF_I2C
+				*mctp_inst = find_mctp_obmf_by_sentinel(p->bus);
+				ext_params->type = MCTP_MEDIUM_TYPE_OBMF_I2C;
+				ext_params->smbus_ext_params.addr = p->addr;
+#else
+				*mctp_inst = NULL;
+#endif
+			} else {
+				*mctp_inst = find_mctp_by_addr_and_bus(p->addr, p->bus);
+			}
 			if (p->bus == 0) {
 				ext_params->type = MCTP_MEDIUM_TYPE_USB;
 				ext_params->usb_ext_params.dummy = p->addr;
+			} else if (p->bus == OBMF_I2C_MCTP_BUS_1 ||
+				   p->bus == OBMF_I2C_MCTP_BUS_2) {
+				/* Already filled above. */
 			} else if (p->bus == I3C_BUS_CONTROLLER_TO_BIC) {
 				ext_params->type = MCTP_MEDIUM_TYPE_CONTROLLER_I3C;
 				ext_params->i3c_ext_params.addr = p->addr;
@@ -264,10 +343,24 @@ uint8_t get_mctp_info(uint8_t dest_endpoint, mctp **mctp_inst, mctp_ext_params *
 	for (i = 0; i < ARRAY_SIZE(plat_mctp_route_tbl); i++) {
 		mctp_route_entry *p = plat_mctp_route_tbl + i;
 		if (p->endpoint == dest_endpoint) {
-			*mctp_inst = find_mctp_by_bus(p->bus);
+			if (p->bus == OBMF_I2C_MCTP_BUS_1 ||
+			    p->bus == OBMF_I2C_MCTP_BUS_2) {
+#ifdef ENABLE_MCTP_OBMF_I2C
+				*mctp_inst = find_mctp_obmf_by_sentinel(p->bus);
+				ext_params->type = MCTP_MEDIUM_TYPE_OBMF_I2C;
+				ext_params->smbus_ext_params.addr = p->addr;
+#else
+				*mctp_inst = NULL;
+#endif
+			} else {
+				*mctp_inst = find_mctp_by_bus(p->bus);
+			}
 			if (p->bus == 0x0) {
 				ext_params->type = MCTP_MEDIUM_TYPE_USB;
 				ext_params->usb_ext_params.dummy = p->addr;
+			} else if (p->bus == OBMF_I2C_MCTP_BUS_1 ||
+				   p->bus == OBMF_I2C_MCTP_BUS_2) {
+				/* Already filled above. */
 			} else if (p->bus != I3C_BUS_TARGET_TO_BMC) {
 				ext_params->type = MCTP_MEDIUM_TYPE_SMBUS;
 				ext_params->smbus_ext_params.addr = p->addr;

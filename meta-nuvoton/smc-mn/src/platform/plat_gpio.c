@@ -15,11 +15,14 @@
  */
 
 #include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
 #include <stdio.h>
 #include <string.h>
 #include "hal_gpio.h"
 #include "plat_gpio.h"
 #include "plat_isr.h"
+
+LOG_MODULE_REGISTER(plat_gpio);
 
 #define gpio_name_to_num(x) #x,
 char *gpio_name[] = { name_gpio0 name_gpio1 name_gpio2 name_gpio3 name_gpio4 name_gpio5 name_gpio6
@@ -303,3 +306,145 @@ bool pal_load_gpio_config(void)
 	memcpy(&gpio_cfg[0], &plat_gpio_cfg[0], sizeof(plat_gpio_cfg));
 	return 1;
 };
+
+#ifdef CONFIG_USB_DEVICE_OBMF
+#include "obmf.h"
+
+/* OBMF exposes only the enabled GPIOs, densely indexed via gpio_ind_to_num_table. */
+static bool obmf_gpio_num_to_index(uint8_t gpio_num, uint16_t *gpio_index)
+{
+	if (gpio_index == NULL) {
+		return false;
+	}
+
+	for (uint16_t i = 0; i < gpio_ind_to_num_table_cnt; i++) {
+		if (gpio_ind_to_num_table[i] == gpio_num) {
+			*gpio_index = i;
+			return true;
+		}
+	}
+
+	return false;
+}
+
+void plat_obmf_gpio_irq_cb(uint8_t gpio_num)
+{
+	if (gpio_num >= TOTAL_GPIO_NUM) {
+		return;
+	}
+
+	uint16_t gpio_index = 0;
+
+	if (!obmf_gpio_num_to_index(gpio_num, &gpio_index)) {
+		return;
+	}
+
+	int gpio_val = gpio_get(gpio_num);
+
+	if (gpio_val < 0) {
+		return;
+	}
+
+	uint16_t indices[1] = { gpio_index };
+	uint8_t values[1] = { (gpio_val > 0) ? OBMF_GPIO_VALUE_HIGH : OBMF_GPIO_VALUE_LOW };
+
+	int ret = obmf_gpio_set_values(indices, values, 1, OBMF_ICP_SMC_GPIO_CHANNEL);
+
+	if (ret != 0 && ret != -ENETDOWN) {
+		LOG_ERR("obmf_gpio_set_values failed: %d", ret);
+	}
+}
+
+static uint8_t obmf_smc_gpio_get_cb(uint16_t index, void *ctx)
+{
+	ARG_UNUSED(ctx);
+
+	if (index >= gpio_ind_to_num_table_cnt) {
+		return OBMF_GPIO_VALUE_HIGH;
+	}
+
+	uint8_t num = gpio_ind_to_num_table[index];
+	int val = gpio_get(num);
+
+	if (val < 0) {
+		return gpio_cfg[num].status ? OBMF_GPIO_VALUE_HIGH : OBMF_GPIO_VALUE_LOW;
+	}
+
+	return val ? OBMF_GPIO_VALUE_HIGH : OBMF_GPIO_VALUE_LOW;
+}
+
+static void obmf_smc_gpio_set_cb(uint16_t index, uint8_t value, void *ctx)
+{
+	ARG_UNUSED(ctx);
+
+	if (index >= gpio_ind_to_num_table_cnt) {
+		return;
+	}
+
+	uint8_t num = gpio_ind_to_num_table[index];
+
+	if (gpio_cfg[num].direction != GPIO_OUTPUT) {
+		return;
+	}
+
+	gpio_set(num, (value == OBMF_GPIO_VALUE_HIGH) ? GPIO_HIGH : GPIO_LOW);
+}
+
+static void obmf_smc_gpio_config_init(void)
+{
+	obmf_register_gpio_channel_get_cb(OBMF_ICP_SMC_GPIO_CHANNEL, obmf_smc_gpio_get_cb, NULL);
+	obmf_register_gpio_channel_set_cb(OBMF_ICP_SMC_GPIO_CHANNEL, obmf_smc_gpio_set_cb, NULL);
+
+	obmf_gpio_config_entry_t *entries = obmf_smc_gpio_get_config_entries();
+	uint16_t enabled_count = 0;
+
+	for (uint16_t i = 0; i < TOTAL_GPIO_NUM; i++) {
+		if (gpio_cfg[i].is_init != ENABLE) {
+			continue;
+		}
+
+		if (enabled_count >= OBMF_GPIO_MAX_ENTRIES) {
+			break;
+		}
+
+		obmf_gpio_config_entry_t *entry = &entries[enabled_count];
+
+		entry->gpio_index = enabled_count;
+		enabled_count++;
+
+		snprintf(entry->gpio_name, sizeof(entry->gpio_name), "%s", gpio_name[i]);
+
+		entry->gpio_direction = (gpio_cfg[i].direction == GPIO_OUTPUT) ?
+						OBMF_GPIO_DIR_OUTPUT :
+						OBMF_GPIO_DIR_INPUT;
+		entry->gpio_default_output = (gpio_cfg[i].status == GPIO_HIGH) ?
+						      OBMF_GPIO_DEFAULT_HIGH :
+						      OBMF_GPIO_DEFAULT_LOW;
+		entry->gpio_output_drive_cfg = (gpio_cfg[i].property == OPEN_DRAIN) ?
+						       OBMF_GPIO_DRIVE_OPEN_DRAIN :
+						       OBMF_GPIO_DRIVE_PUSH_PULL;
+		entry->gpio_output_persist = (gpio_cfg[i].is_latch == ENABLE) ?
+						     OBMF_GPIO_PERSIST_TRUE :
+						     OBMF_GPIO_PERSIST_FALSE;
+		entry->gpio_bias_pull_cfg = OBMF_GPIO_BIAS_NO_PULL;
+		entry->gpio_bias_pull_strength = 0;
+		entry->gpio_output_drive_strength = 0;
+		entry->gpio_slew_rate = 0;
+		entry->gpio_input_debounce = (gpio_cfg[i].int_type == GPIO_INT_DISABLE) ? 0 : 1;
+		memset(entry->reserved, 0, sizeof(entry->reserved));
+	}
+
+	obmf_smc_gpio_set_config_count(enabled_count);
+}
+
+bool pal_load_obmf_smc_gpio_config(void)
+{
+	obmf_smc_gpio_config_init();
+	return true;
+}
+#else
+bool pal_load_obmf_smc_gpio_config(void)
+{
+	return true;
+}
+#endif /* CONFIG_USB_DEVICE_OBMF */

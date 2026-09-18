@@ -166,6 +166,8 @@ int i2c_master_read(I2C_MSG *msg, uint8_t retry)
 			memcpy(&msg->data[0], rxbuf, msg->rx_len);
 			LOG_HEXDUMP_DBG(msg->data, msg->rx_len, "rxbuf");
 			break;
+		} else if (ret != -EAGAIN) {
+			break;
 		}
 	}
 
@@ -219,8 +221,11 @@ int i2c_master_write(I2C_MSG *msg, uint8_t retry)
 	uint8_t i;
 	for (i = 0; i <= retry; i++) {
 		ret = i2c_write(dev_i2c[msg->bus], txbuf, msg->tx_len, msg->target_addr);
-		if (ret == 0) // i2c write success
+		if (ret == 0) { // i2c write success
 			break;
+		} else if (ret != -EAGAIN) {
+			break;
+		}
 	}
 
 	if (i > retry)
@@ -285,6 +290,8 @@ int i2c_master_read_without_mutex(I2C_MSG *msg, uint8_t retry)
 			memcpy(&msg->data[0], rxbuf, msg->rx_len);
 			LOG_HEXDUMP_DBG(msg->data, msg->rx_len, "rxbuf");
 			break;
+		} else if (ret != -EAGAIN) {
+			break;
 		}
 	}
 
@@ -327,8 +334,11 @@ int i2c_master_write_without_mutex(I2C_MSG *msg, uint8_t retry)
 	uint8_t i;
 	for (i = 0; i <= retry; i++) {
 		ret = i2c_write(dev_i2c[msg->bus], txbuf, msg->tx_len, msg->target_addr);
-		if (ret == 0) // i2c write success
+		if (ret == 0) { // i2c write success
 			break;
+		} else if (ret != -EAGAIN) {
+			break;
+		}
 	}
 
 	if (i > retry)

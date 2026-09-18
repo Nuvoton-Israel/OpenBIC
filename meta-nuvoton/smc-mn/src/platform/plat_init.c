@@ -21,6 +21,8 @@
 #include "plat_class.h"
 #include "plat_isr.h"
 #include "plat_vw_gpio.h"
+#include "plat_sgpio.h"
+#include "plat_i2c.h"
 #include "plat_i2c_target.h"
 #include "ipmi.h"
 #include "pldm.h"
@@ -32,6 +34,9 @@
 #include <zephyr/logging/log.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/usb/usb_device.h>
+#ifdef CONFIG_USB_DEVICE_OBMF
+#include "obmf.h"
+#endif
 
 extern void plat_uart_bridge_init(void);
 extern void edaf_npcm_init(void);
@@ -44,6 +49,10 @@ void pal_pre_init()
 {
 	/* Init platform config */
 	init_platform_config();
+
+#ifdef CONFIG_USB_DEVICE_OBMF
+	obmf_service_init();
+#endif
 
 #ifdef CONFIG_I2C
 	/* init i2c target */
@@ -58,6 +67,16 @@ void pal_pre_init()
 	if (!pal_load_vw_gpio_config()) {
 		LOG_ERR("failed to initialize vw gpio\n");
 	}
+
+#ifdef CONFIG_SGPIO_NPCM
+	if (!pal_load_sgpio_config()) {
+		LOG_ERR("failed to initialize sgpio\n");
+	}
+#endif
+
+#ifdef CONFIG_USB_DEVICE_OBMF
+	pal_load_obmf_smc_gpio_config();
+#endif
 
 #if 0
 	/* Since i3c hub only support 1.0v ~ 1.8v, default use I3C_BUS_CONTROLLER_TO_HUB i3c bus */
@@ -105,6 +124,14 @@ void pal_post_init()
 	gpio_set(FM_SMC_FW_READY, 1);
 
 	plat_uart_bridge_init();
+
+#ifdef CONFIG_USB_DEVICE_OBMF
+	obmf_i2c_set_controller_bus(OBMF_ICP_I2C_CONTROLLER_CHANNEL_0, I2C_BUS1);
+	obmf_i2c_set_controller_bus(OBMF_ICP_I2C_CONTROLLER_CHANNEL_1, I2C_BUS2);
+	obmf_i2c_set_controller_bus(OBMF_ICP_I2C_CONTROLLER_CHANNEL_2, I2C_BUS3);
+	obmf_i2c_set_controller_bus(OBMF_ICP_I2C_CONTROLLER_CHANNEL_3, I2C_BUS5);
+	obmf_i3c_set_controller_bus(I3C_BUS_CONTROLLER_TO_HUB);
+#endif
 }
 
 void pal_device_init()

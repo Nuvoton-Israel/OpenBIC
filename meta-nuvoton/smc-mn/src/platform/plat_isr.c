@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <libutil.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/drivers/espi.h>
 #include "hal_gpio.h"
 #include "plat_gpio.h"
 #include "hal_vw_gpio.h"
@@ -202,6 +203,10 @@ void ISR_VW_GPIO(uint8_t gpio_value, uint8_t gpio_index)
 
 void ISR_TEST()
 {
+#ifdef CONFIG_USB_DEVICE_OBMF
+	/* GPIO22 is exposed via the OBMF SMC GPIO channel; no PLDM sensor event to send. */
+	LOG_DBG("ISR_TEST entry");
+#else
 	struct pldm_sensor_event_state_sensor_state event;
 
 	bool is_alert = !gpio_get(ALERT_TEST);
@@ -219,4 +224,5 @@ void ISR_TEST()
 				     sizeof(struct pldm_sensor_event_state_sensor_state))) {
 		LOG_ERR("Send GPIO26 alert event log failed");
 	}
+#endif
 }
