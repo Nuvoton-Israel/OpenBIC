@@ -234,15 +234,7 @@ uint8_t i2c_target_status_get(uint8_t bus_num)
 		goto out;
 	}
 
-	char controllername[10];
-	if (snprintf(controllername, sizeof(controllername), "%s%d", I2C_DEVICE_PREFIX, bus_num) <
-	    0) {
-		LOG_ERR("I2C controller name parsing error!");
-		ret = I2C_TARGET_CONTROLLER_ERR;
-		goto out;
-	}
-
-	const struct device *tmp_device = device_get_binding(controllername);
+	const struct device *tmp_device = i2c_device_get(bus_num);
 	if (!tmp_device) {
 		ret |= I2C_TARGET_CONTROLLER_ERR;
 		goto out;
@@ -542,15 +534,7 @@ static int do_i2c_target_cfg(uint8_t bus_num, struct _i2c_target_config *cfg)
 
 		data->i2c_bus = bus_num;
 
-		char controllername[10];
-		if (snprintf(controllername, sizeof(controllername), "%s%d", I2C_DEVICE_PREFIX,
-			     bus_num) < 0) {
-			LOG_ERR("I2C controller name parsing error!");
-			ret = I2C_TARGET_API_MEMORY_ERR;
-			goto unlock;
-		}
-
-		data->i2c_controller = device_get_binding(controllername);
+		data->i2c_controller = i2c_device_get(bus_num);
 		if (!data->i2c_controller) {
 			LOG_ERR("I2C controller not found!");
 			ret = -EINVAL;

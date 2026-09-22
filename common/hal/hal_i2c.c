@@ -416,6 +416,15 @@ void i2c_scan(uint8_t bus, uint8_t *target_addr, uint8_t *target_addr_len)
 	}
 }
 
+const struct device *i2c_device_get(uint8_t bus)
+{
+	if (bus >= I2C_BUS_MAX_NUM) {
+		return NULL;
+	}
+
+	return dev_i2c[bus];
+}
+
 void util_init_I2C(void)
 {
 	[[maybe_unused]] int status;
