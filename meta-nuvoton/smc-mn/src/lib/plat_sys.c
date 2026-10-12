@@ -21,8 +21,8 @@
 #include <zephyr/drivers/watchdog.h>
 #include <zephyr/sys/printk.h>
 
-/* give a chance since we may need upgrade fw before reboot system */
-#define REBOOT_WDT_TIMEOUT (30 * 1000) /* 30s */
+/* NPCM watchdog supports at most 8s, so keep the reboot window within range. */
+#define REBOOT_WDT_TIMEOUT (8 * 1000) /* 8s */
 
 uint8_t pal_get_reset_reason(void)
 {
@@ -56,10 +56,15 @@ uint8_t pal_get_reset_reason(void)
 static void pal_wdt_reset(void)
 {
 	const struct device *wdt_dev = NULL;
-	struct wdt_timeout_cfg wdt_config;
+	struct wdt_timeout_cfg wdt_config = { 0 };
 	int ret = 0;
 
 	wdt_dev = DEVICE_DT_GET(DT_NODELABEL(WDT_DEVICE_NAME));
+	if (!device_is_ready(wdt_dev)) {
+		printk("wdt device not ready\n");
+		return;
+	}
+
 	if (wdt_dev) {
 		/* disable wdt handler thread feed */
 		set_wdt_continue_feed(0);
@@ -71,6 +76,7 @@ static void pal_wdt_reset(void)
 		wdt_config.window.min = 0U;
 		wdt_config.window.max = REBOOT_WDT_TIMEOUT;
 		wdt_config.callback = NULL;
+		wdt_config.flags = WDT_FLAG_RESET_CPU_CORE;
 
 		ret = wdt_install_timeout(wdt_dev, &wdt_config);
 		if (ret != 0) {
@@ -78,7 +84,7 @@ static void pal_wdt_reset(void)
 			return;
 		}
 
-		ret = wdt_setup(wdt_dev, WDT_FLAG_RESET_CPU_CORE);
+		ret = wdt_setup(wdt_dev, 0);
 		if (ret != 0) {
 			printk("wdt setup failed\n");
 			return;
