@@ -19,7 +19,7 @@
 
 #include "version.h"
 
-#define PLATFORM_NAME "SMC NPCM400"
+#define PLATFORM_NAME "SMC " CONFIG_SOC
 #define PROJECT_NAME "OBMF"
 #define PROJECT_STAGE DVT
 

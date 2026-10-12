@@ -27,6 +27,12 @@ For the `npcm500-evb` prototype build (default configuration):
 west -z zephyr build -p always -b npcm500_evb openbic/meta-nuvoton/smc-mn
 ```
 
+For the EVB M7 prototype build:
+
+```ruby
+west -z zephyr build -p always -b npcm500_evb openbic/meta-nuvoton/smc-mn -- -DEXTRA_CONF_FILE=boards/npcm500_evb_m7.conf -DDTC_OVERLAY_FILE=boards/npcm500_evb_m7.overlay
+```
+
 For the FPGA M7 prototype build:
 
 ```ruby
