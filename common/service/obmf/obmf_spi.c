@@ -19,8 +19,6 @@
 
 LOG_MODULE_DECLARE(obmf);
 
-/* Local flash device targeted by the Producer role (ch17) */
-#define SHD_DEV_NAME "ext_flash_shd"
 static const struct device *shd_dev;
 
 /* starts the low-priority flash erase / write worker thread */
@@ -28,9 +26,12 @@ static void spi_flash_worker_init(void);
 
 void obmf_spi_producer_init(void)
 {
-	shd_dev = device_get_binding(SHD_DEV_NAME);
+	shd_dev = DEVICE_DT_GET_OR_NULL(DT_NODELABEL(ext_flash_shd));
 	if (!shd_dev) {
-		LOG_WRN("SPI producer: shd_dev '%s' not found", SHD_DEV_NAME);
+		LOG_WRN("SPI producer: ext_flash_shd node not available");
+	} else if (!device_is_ready(shd_dev)) {
+		LOG_WRN("SPI producer: ext_flash_shd not ready");
+		shd_dev = NULL;
 	}
 
 	spi_flash_worker_init();
