@@ -21,11 +21,15 @@
 #define TEST_I3C_TARGET_BIC
 
 #define BMC_USB_PORT "CDC_ACM_0"
-// Disabled due to missing I3C target mode implementation in this Zephyr version
-#define ENABLE_MCTP_I3C
 #ifdef CONFIG_USB_DEVICE_OBMF
-#define ENABLE_MCTP_OBMF_I2C
+/* Disable MCTP over OBMF I2C by default. */
+/* #define ENABLE_MCTP_OBMF_I2C */
 #endif
+/* Reserve MCTP over USB only. Non-USB transports stay behind #ifdef guards. */
+#define ENABLE_MCTP_USB
+/* #define ENABLE_MCTP_I2C */
+/* #define ENABLE_MCTP_I3C */
+
 #define ENABLE_PLDM
 //#define ENABLE_PLDM_SENSOR
 #define ENABLE_OEM_PLDM
