@@ -92,6 +92,7 @@ static struct {
 #endif /* defined(CONFIG_FLASH_NPCM_SPIM_QSPI) */
 
 #if defined(CONFIG_FLASH_NPCM_FIU_QSPI)
+	[DEVSPI_FMC_CS0] = { "mcp_flash", true },
 	[DEVSPI_SPI1_CS0] = { "w25q256jv@0", false },
 	[DEVSPI_SPI1_CS1] = { "w25q256jv@1", false },
 #endif /* defined(CONFIG_FLASH_NPCM_FIU_QSPI) */
@@ -106,6 +107,32 @@ static struct {
 #endif /* defined(CONFIG_SPI_ASPEED) */
 
 };
+
+static const struct device *get_flash_device_by_position(uint8_t flash_position)
+{
+	if (flash_position >= ARRAY_SIZE(flash_device_list)) {
+		return NULL;
+	}
+
+#if defined(CONFIG_FLASH_NPCM_FIU_QSPI)
+	if (flash_position == DEVSPI_FMC_CS0) {
+		if (DT_NODE_EXISTS(DT_NODELABEL(ext_flash_mcp))) {
+			return DEVICE_DT_GET(DT_NODELABEL(ext_flash_mcp));
+		}
+#ifdef DT_ALIAS_mcp_flash
+		if (DT_NODE_EXISTS(DT_ALIAS(mcp_flash))) {
+			return DEVICE_DT_GET(DT_ALIAS(mcp_flash));
+		}
+#endif
+	}
+#endif
+
+	if (flash_device_list[flash_position].name == NULL) {
+		return NULL;
+	}
+
+	return device_get_binding(flash_device_list[flash_position].name);
+}
 
 static int do_erase_write_verify(const struct device *flash_device, uint32_t op_addr,
 				 uint8_t *write_buf, uint8_t *read_back_buf, uint32_t erase_sz)
@@ -279,7 +306,7 @@ uint8_t get_fw_sha256(uint8_t *msg_buf, uint32_t offset, uint32_t length, uint8_
 		return CC_OUT_OF_SPACE;
 	}
 
-	flash_dev = device_get_binding(flash_device_list[flash_position].name);
+	flash_dev = get_flash_device_by_position(flash_position);
 	if (flash_dev == NULL) {
 		LOG_ERR("Failed to get device.");
 		ret = CC_UNSPECIFIED_ERROR;
@@ -425,7 +452,7 @@ uint8_t fw_update(uint32_t offset, uint16_t msg_len, uint8_t *msg_buf, uint8_t f
 
 	// Update fmc while collect 64k bytes data or BMC signal last image package with target | 0x80
 	if ((buf_offset == SECTOR_SZ_64K) || (flag & SECTOR_END_FLAG)) {
-		flash_dev = device_get_binding(flash_device_list[flash_position].name);
+		flash_dev = get_flash_device_by_position(flash_position);
 		if (flash_dev == NULL) {
 			LOG_ERR("Failed to get device.");
 			ret = CC_UNSPECIFIED_ERROR;
@@ -481,7 +508,7 @@ int read_fw_image(uint32_t offset, uint8_t msg_len, uint8_t *msg_buf, uint8_t fl
 
 	int rc = 0;
 	const struct device *flash_dev;
-	flash_dev = device_get_binding(flash_device_list[flash_position].name);
+	flash_dev = get_flash_device_by_position(flash_position);
 	if (flash_dev == NULL) {
 		LOG_ERR("Failed to get device.");
 		return -EINVAL;
@@ -580,9 +607,9 @@ int cmd_erase_bios(int platform_id)
 		return -EIO;
 	}
 
-	const struct device *flash_dev = device_get_binding(get_flash_device_string_by_index(pos));
+	const struct device *flash_dev = get_flash_device_by_position(pos);
 	if (!flash_dev) {
-		LOG_ERR("device_get_binding() failed");
+		LOG_ERR("device lookup failed");
 		pal_switch_bios_spi_mux(0);
 		return -ENODEV;
 	}
