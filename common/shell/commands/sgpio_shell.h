@@ -18,7 +18,7 @@
 #define SGPIO_SHELL_H
 
 #include <stdlib.h>
-#include <shell/shell.h>
+#include <zephyr/shell/shell.h>
 #include "hal_gpio.h"
 
 #if defined(CONFIG_SGPIO_NPCM4XX)
