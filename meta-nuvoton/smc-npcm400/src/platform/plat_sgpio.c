@@ -81,15 +81,13 @@ static void obmf_sgpio1_set_cb(uint16_t index, uint8_t value, void *ctx)
 
 static void plat_sgpio_obmf_notify_cb(uint8_t sgpio_group, uint8_t gpio_value, uint8_t gpio_index)
 {
-	uint16_t index = gpio_index;
-	uint8_t value = gpio_value ? OBMF_GPIO_VALUE_HIGH : OBMF_GPIO_VALUE_LOW;
 	uint8_t channel = (sgpio_group == SGPIO_GROUP0) ? OBMF_ICP_SGPIO0_CHANNEL :
 							   OBMF_ICP_SGPIO1_CHANNEL;
 
-	int ret = obmf_gpio_set_values(&index, &value, 1, channel);
+	int ret = obmf_gpio_report_level(channel, gpio_index, gpio_value > 0);
 
 	if (ret != 0 && ret != -ENETDOWN) {
-		LOG_ERR("obmf_gpio_set_values failed: %d", ret);
+		LOG_ERR("obmf_gpio_report_level failed: %d", ret);
 	}
 }
 

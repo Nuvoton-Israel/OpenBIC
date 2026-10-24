@@ -46,13 +46,11 @@ static void obmf_vw_gpio_set_cb(uint16_t index, uint8_t value, void *ctx)
 /* Notify the host whenever a VWGPMS input pin changes (Producer -> Consumer). */
 static void plat_vw_gpio_obmf_notify_cb(uint8_t gpio_value, uint8_t gpio_index)
 {
-	uint16_t index = gpio_index;
-	uint8_t value = gpio_value ? OBMF_GPIO_VALUE_HIGH : OBMF_GPIO_VALUE_LOW;
-
-	int ret = obmf_gpio_set_values(&index, &value, 1, OBMF_ICP_VW_GPIO_CHANNEL);
+	int ret = obmf_gpio_report_level(OBMF_ICP_VW_GPIO_CHANNEL, gpio_index,
+					 gpio_value > 0);
 
 	if (ret != 0 && ret != -ENETDOWN) {
-		LOG_ERR("obmf_gpio_set_values failed: %d", ret);
+		LOG_ERR("obmf_gpio_report_level failed: %d", ret);
 	}
 }
 
