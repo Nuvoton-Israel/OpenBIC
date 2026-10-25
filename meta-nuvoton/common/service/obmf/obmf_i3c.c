@@ -694,7 +694,7 @@ static void handle_daa(uint8_t channel, uint8_t bus,
 		ret = 0;
 	}
 	if (ret < 0) {
-		LOG_ERR("bus_init: DAA failed: %d", ret);
+		LOG_ERR("I3C CH%d: DAA failed: %d", channel, ret);
 		build_i3c_response(channel, i3c_errno_to_chan_status(ret),
 				   OBMF_I3C_CMD_DO_DAA, 0, 0, rsp_buf, rsp_len);
 		return;
