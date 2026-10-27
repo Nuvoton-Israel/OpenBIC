@@ -1,9 +1,10 @@
 #include "plat_vw_gpio.h"
-#include "plat_isr.h"
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
 #include <stdio.h>
 #include <string.h>
+
+#include "obmf.h"
 
 LOG_MODULE_REGISTER(plat_vw_gpio);
 
@@ -23,19 +24,6 @@ static const char *const vwgpms_dev_names[VW_GPIO_NUM_BANKS] = {
 	"VWGPMS6", "VWGPMS7", "VWGPMS8",  "VWGPMS9",  "VWGPMS10", "VWGPMS11",
 	"VWGPMS12", "VWGPMS13", "VWGPMS14", "VWGPMS15",
 };
-
-/* Pin 127 (VWGPMS15 wire 3) carries the host POST_COMPLETE virtual wire. */
-#ifndef CONFIG_USB_DEVICE_OBMF
-static void plat_vw_gpio_irq_cb(uint8_t gpio_value, uint8_t gpio_index)
-{
-	if (gpio_index == 127) {
-		ISR_POST_COMPLETE(gpio_value, gpio_index);
-	}
-}
-#endif
-
-#ifdef CONFIG_USB_DEVICE_OBMF
-#include "obmf.h"
 
 static uint8_t obmf_vw_gpio_get_cb(uint16_t index, void *ctx)
 {
@@ -60,10 +48,6 @@ static void plat_vw_gpio_obmf_notify_cb(uint8_t gpio_value, uint8_t gpio_index)
 {
 	uint16_t index = gpio_index;
 	uint8_t value = gpio_value ? OBMF_GPIO_VALUE_HIGH : OBMF_GPIO_VALUE_LOW;
-
-	if (gpio_index == 127) {
-		ISR_POST_COMPLETE(gpio_value, gpio_index);
-	}
 
 	int ret = obmf_gpio_set_values(&index, &value, 1, OBMF_ICP_VW_GPIO_CHANNEL);
 
@@ -97,24 +81,12 @@ static bool pal_load_obmf_vw_gpio_config(void)
 
 	return true;
 }
-#endif /* CONFIG_USB_DEVICE_OBMF */
 
 bool pal_load_vw_gpio_config(void)
 {
-	vw_gpio_irq_cb_t handler =
-#ifdef CONFIG_USB_DEVICE_OBMF
-		plat_vw_gpio_obmf_notify_cb;
-#else
-		plat_vw_gpio_irq_cb;
-#endif
-
-	if (!vw_gpio_init(vwgpsm_dev_names, vwgpms_dev_names, VW_GPIO_NUM_BANKS, handler)) {
+	if (!vw_gpio_init(vwgpsm_dev_names, vwgpms_dev_names, VW_GPIO_NUM_BANKS, plat_vw_gpio_obmf_notify_cb)) {
 		return false;
 	}
 
-#ifdef CONFIG_USB_DEVICE_OBMF
 	return pal_load_obmf_vw_gpio_config();
-#else
-	return true;
-#endif
 };

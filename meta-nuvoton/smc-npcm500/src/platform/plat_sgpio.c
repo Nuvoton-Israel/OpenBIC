@@ -19,6 +19,8 @@
 #include <zephyr/logging/log.h>
 #include <stdio.h>
 
+#include "obmf.h"
+
 LOG_MODULE_REGISTER(plat_sgpio);
 
 #ifdef CONFIG_SGPIO_NPCM
@@ -41,9 +43,6 @@ static const char *sgpio_dev_names[SGPIO_MAX_PORTS] = {
  * No board-specific SGPIO pins are pre-configured; all pins default to
  * input with interrupts disabled until a platform needs them.
  */
-
-#ifdef CONFIG_USB_DEVICE_OBMF
-#include "obmf.h"
 
 static uint8_t obmf_sgpio_get_cb(uint16_t index, void *ctx, uint8_t channel)
 {
@@ -119,24 +118,14 @@ static void pal_load_obmf_sgpio_config(void)
 	obmf_register_gpio_channel_get_cb(OBMF_ICP_SGPIO1_CHANNEL, obmf_sgpio1_get_cb, NULL);
 	obmf_register_gpio_channel_set_cb(OBMF_ICP_SGPIO1_CHANNEL, obmf_sgpio1_set_cb, NULL);
 }
-#endif /* CONFIG_USB_DEVICE_OBMF */
 
 bool pal_load_sgpio_config(void)
 {
-	sgpio_irq_cb_t handler =
-#ifdef CONFIG_USB_DEVICE_OBMF
-		plat_sgpio_obmf_notify_cb;
-#else
-		NULL;
-#endif
-
-	if (!sgpio_init(sgpio_dev_names, SGPIO_MAX_PORTS, NULL, 0, handler)) {
+	if (!sgpio_init(sgpio_dev_names, SGPIO_MAX_PORTS, NULL, 0, plat_sgpio_obmf_notify_cb)) {
 		return false;
 	}
 
-#ifdef CONFIG_USB_DEVICE_OBMF
 	pal_load_obmf_sgpio_config();
-#endif
 
 	return true;
 }

@@ -20,7 +20,8 @@
 #include <string.h>
 #include "hal_gpio.h"
 #include "plat_gpio.h"
-#include "plat_isr.h"
+
+#include "obmf.h"
 
 LOG_MODULE_REGISTER(plat_gpio);
 
@@ -29,11 +30,6 @@ char *gpio_name[] = { name_gpio0 name_gpio1 name_gpio2 name_gpio3 name_gpio4 nam
 			      name_gpio7 name_gpio8 name_gpio9 name_gpioA name_gpioB name_gpioC
 				      name_gpioD name_gpioE name_gpioF };
 #undef gpio_name_to_num
-
-void gpio_int_default()
-{
-	return;
-}
 
 GPIO_CFG plat_gpio_cfg[] = {
 	//  chip,      number,   is_init, is_latch, direction,    status,     property,    int_type,              int_cb
@@ -83,7 +79,7 @@ GPIO_CFG plat_gpio_cfg[] = {
 	{ CHIP_GPIO, 21, DISABLE, DISABLE, GPIO_INPUT, GPIO_LOW, PUSH_PULL, GPIO_INT_DISABLE,
 	  NULL },
 	{ CHIP_GPIO, 22, DISABLE, DISABLE, GPIO_INPUT, GPIO_LOW, PUSH_PULL, GPIO_INT_DISABLE,
-	  ISR_TEST },
+	  NULL },
 	{ CHIP_GPIO, 23, DISABLE, DISABLE, GPIO_INPUT, GPIO_LOW, PUSH_PULL, GPIO_INT_DISABLE,
 	  NULL },
 	// GPIO 3 group
@@ -307,9 +303,6 @@ bool pal_load_gpio_config(void)
 	return 1;
 };
 
-#ifdef CONFIG_USB_DEVICE_OBMF
-#include "obmf.h"
-
 /* OBMF exposes only the enabled GPIOs, densely indexed via gpio_ind_to_num_table. */
 static bool obmf_gpio_num_to_index(uint8_t gpio_num, uint16_t *gpio_index)
 {
@@ -442,9 +435,3 @@ bool pal_load_obmf_smc_gpio_config(void)
 	obmf_smc_gpio_config_init();
 	return true;
 }
-#else
-bool pal_load_obmf_smc_gpio_config(void)
-{
-	return true;
-}
-#endif /* CONFIG_USB_DEVICE_OBMF */
