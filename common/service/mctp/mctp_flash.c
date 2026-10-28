@@ -1,3 +1,5 @@
+#include "plat_def.h"
+
 #if defined(CONFIG_USB_DEVICE_MCTP) && defined(ENABLE_EDAF_OVER_MCTP)
 
 #include "mctp.h"
@@ -7,7 +9,6 @@
 
 #include <zephyr/shell/shell.h>
 #include "libutil.h"
-#include "plat_def.h"
 #include "plat_mctp.h"
 
 LOG_MODULE_REGISTER(mctp_flash);

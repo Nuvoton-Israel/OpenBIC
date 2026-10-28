@@ -51,6 +51,7 @@ void pal_pre_init()
 	}
 #endif
 
+	plat_i2c_target_passthrough_init();
 	if (!pal_load_vw_gpio_config()) {
 		LOG_ERR("failed to initialize vw gpio");
 	}

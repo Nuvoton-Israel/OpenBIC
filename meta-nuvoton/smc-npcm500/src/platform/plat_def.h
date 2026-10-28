@@ -20,10 +20,6 @@
 //#define TEST_I3C_TARGET_BIC
 
 #define BMC_USB_PORT "CDC_ACM_0"
-#ifdef CONFIG_USB_DEVICE_OBMF
-/* Enable MCTP over OBMF I2C by default. */
-#define ENABLE_MCTP_OBMF_I2C
-#endif
 
 #if defined(CONFIG_USB_DEVICE_MCTP)
 #define ENABLE_MCTP_USB
