@@ -35,13 +35,25 @@ LOG_MODULE_REGISTER(plat_i2c_target);
 
 /* I2C target init-enable table */
 const bool I2C_TARGET_ENABLE_TABLE[MAX_TARGET_NUM] = {
-	TARGET_ENABLE, TARGET_DISABLE,	TARGET_ENABLE, TARGET_DISABLE,
-	TARGET_DISABLE,
+	TARGET_ENABLE, TARGET_ENABLE, TARGET_DISABLE, TARGET_DISABLE,
+	TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE,
+	TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE,
+	TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE,
 };
 
-/* I2C target init-config table, 8-bit address */
+/*
+ * I2C target init-config table, 8-bit address.
+ *
+ * The address is the host (BMC) address on the OBMF I2C Controller virtual
+ * adaptor, i.e. the source address the BMC puts in its SMBus requests. A
+ * device behind the OBMF I2C Controller channel writes its response to it,
+ * so it must not collide with any device address on the same bus.
+ */
 const struct _i2c_target_config I2C_TARGET_CONFIG_TABLE[MAX_TARGET_NUM] = {
-	{ 0x20, 0xA }, { 0x20, 0xA }, { 0x20, 0xA }, { 0x20, 0xA }, { 0xFF, 0xA },
+	{ 0x24, 0xA }, { 0x28, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
+	{ 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
+	{ 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
+	{ 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
 };
 
 struct i2c_target_passthrough {
