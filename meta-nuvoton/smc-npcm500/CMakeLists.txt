@@ -7,8 +7,8 @@ project(smc-npcm500)
 
 set(common_path ../../common)
 
-FILE(GLOB app_sources src/ipmi/*.c src/platform/*.c src/lib/*.c src/shell/*.c)
-FILE(GLOB common_sources ${common_path}/service/*.c ${common_path}/service/*/*.c ${common_path}/hal/*.c ${common_path}/shell/*.c ${common_path}/shell/commands/*.c)
+FILE(GLOB app_sources CONFIGURE_DEPENDS src/ipmi/*.c src/platform/*.c src/lib/*.c src/shell/*.c)
+FILE(GLOB common_sources CONFIGURE_DEPENDS ${common_path}/service/*.c ${common_path}/service/*/*.c ${common_path}/hal/*.c ${common_path}/shell/*.c ${common_path}/shell/commands/*.c)
 # No IPMI or sensor service on this platform
 list(FILTER common_sources EXCLUDE REGEX "/service/ipmi/")
 list(FILTER common_sources EXCLUDE REGEX "/service/sensor/")
