@@ -93,7 +93,6 @@ typedef enum {
 	MCTP_MEDIUM_TYPE_CONTROLLER_I3C,
 	MCTP_MEDIUM_TYPE_TARGET_I3C,
 	MCTP_MEDIUM_TYPE_USB,
-	MCTP_MEDIUM_TYPE_OBMF_I2C,
 	MCTP_MEDIUM_TYPE_MAX
 } MCTP_MEDIUM_TYPE;
 
@@ -326,10 +325,6 @@ uint16_t mctp_i3c_read_smq_blocking(void *mctp_p, uint8_t *buf, uint32_t len,
 #if defined(CONFIG_USB_DEVICE_MCTP)
 uint8_t mctp_usb_init(mctp *mctp_inst, mctp_medium_conf medium_conf);
 uint8_t mctp_usb_deinit(mctp *mctp_inst);
-#endif
-#ifdef ENABLE_MCTP_OBMF_I2C
-uint8_t mctp_obmf_i2c_init(mctp *mctp_inst, mctp_medium_conf medium_conf);
-uint8_t mctp_obmf_i2c_deinit(mctp *mctp_inst);
 #endif
 
 /* register endpoint resolve function */
