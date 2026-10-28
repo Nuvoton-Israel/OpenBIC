@@ -17,16 +17,18 @@
 #ifndef PLAT_DEF_H
 #define PLAT_DEF_H
 
-// #define TEST_I3C_CONTROLLER_BIC
-#define TEST_I3C_TARGET_BIC
+//#define TEST_I3C_TARGET_BIC
 
 #define BMC_USB_PORT "CDC_ACM_0"
 #ifdef CONFIG_USB_DEVICE_OBMF
-/* Disable MCTP over OBMF I2C by default. */
-/* #define ENABLE_MCTP_OBMF_I2C */
+/* Enable MCTP over OBMF I2C by default. */
+#define ENABLE_MCTP_OBMF_I2C
 #endif
-/* Reserve MCTP over USB only. Non-USB transports stay behind #ifdef guards. */
+
+#if defined(CONFIG_USB_DEVICE_MCTP)
 #define ENABLE_MCTP_USB
+#endif
+
 /* #define ENABLE_MCTP_I2C */
 /* #define ENABLE_MCTP_I3C */
 
@@ -34,7 +36,9 @@
 #define ENABLE_OEM_PLDM
 #define MCTP_I3C_PEC_ENABLE 1
 #define ENABLE_USB
+#if defined(CONFIG_USB_DEVICE_MCTP)
 #define ENABLE_EDAF_OVER_MCTP
+#endif
 
 #define DISABLE_AST_ADC
 #define DISABLE_NVME

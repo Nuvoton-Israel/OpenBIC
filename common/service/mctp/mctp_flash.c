@@ -1,3 +1,5 @@
+#if defined(CONFIG_USB_DEVICE_MCTP) && defined(ENABLE_EDAF_OVER_MCTP)
+
 #include "mctp.h"
 #include <zephyr/usb/class/usb_mctp.h>
 #include <zephyr/logging/log.h>
@@ -8,7 +10,6 @@
 #include "plat_def.h"
 #include "plat_mctp.h"
 
-#ifdef ENABLE_EDAF_OVER_MCTP
 LOG_MODULE_REGISTER(mctp_flash);
 
 /* MCTP flash command */
@@ -320,4 +321,4 @@ static int cmd_mctp(const struct shell *shell, size_t argc, char **argv)
 	return 0;
 }
 SHELL_CMD_ARG_REGISTER(mctp, NULL, "mctp test", cmd_mctp, 1, 0);
-#endif
+#endif /* CONFIG_USB_DEVICE_MCTP && ENABLE_EDAF_OVER_MCTP */

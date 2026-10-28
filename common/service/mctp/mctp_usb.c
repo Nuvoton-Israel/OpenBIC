@@ -4,6 +4,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+#if defined(CONFIG_USB_DEVICE_MCTP)
+
 #include "mctp.h"
 #include "libutil.h"
 #include <zephyr/usb/class/usb_mctp.h>
@@ -215,3 +217,5 @@ uint8_t mctp_usb_deinit(mctp *mctp_inst)
 	memset(&mctp_inst->medium_conf, 0, sizeof(mctp_inst->medium_conf));
 	return MCTP_SUCCESS;
 }
+
+#endif /* CONFIG_USB_DEVICE_MCTP */

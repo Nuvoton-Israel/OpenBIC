@@ -65,6 +65,7 @@ static uint8_t set_thread_name(mctp *mctp_inst)
 		return MCTP_ERROR;
 
 	switch (mctp_inst->medium_type) {
+#if defined(CONFIG_USB_DEVICE_MCTP)
 	case MCTP_MEDIUM_TYPE_USB:
 		LOG_DBG("medium_type: usb");
 		mctp_usb_conf *usb_conf = (mctp_usb_conf *)&mctp_inst->medium_conf;
@@ -75,6 +76,7 @@ static uint8_t set_thread_name(mctp *mctp_inst)
 			 "mctptx_%02x_%02x_%02x", mctp_inst->medium_type, usb_conf->bus,
 			 usb_conf->addr);
 		break;
+#endif
 	case MCTP_MEDIUM_TYPE_SMBUS:
 		LOG_DBG("medium_type: smbus");
 		const mctp_smbus_conf *smbus_conf = (const mctp_smbus_conf *)&mctp_inst->medium_conf;
@@ -157,9 +159,11 @@ static uint8_t mctp_medium_init(mctp *mctp_inst, mctp_medium_conf medium_conf)
 		ret = mctp_i3c_controller_init(mctp_inst, medium_conf);
 		break;
 #endif
+#if defined(CONFIG_USB_DEVICE_MCTP)
 	case MCTP_MEDIUM_TYPE_USB:
 		ret = mctp_usb_init(mctp_inst, medium_conf);
 		break;
+#endif
 	default:
 		return MCTP_ERROR;
 	}
@@ -188,9 +192,11 @@ static uint8_t mctp_medium_deinit(mctp *mctp_inst)
 		mctp_i3c_deinit(mctp_inst);
 		break;
 #endif
+#if defined(CONFIG_USB_DEVICE_MCTP)
 	case MCTP_MEDIUM_TYPE_USB:
 		mctp_usb_deinit(mctp_inst);
 		break;
+#endif
 	default:
 		return MCTP_ERROR;
 	}
@@ -742,7 +748,7 @@ uint8_t mctp_start(mctp *mctp_inst)
 		goto error;
 	k_thread_name_set(mctp_inst->mctp_tx_task_tid, mctp_inst->mctp_tx_task_name);
 
-#ifdef ENABLE_EDAF_OVER_MCTP
+#if defined(CONFIG_USB_DEVICE_MCTP) && defined(ENABLE_EDAF_OVER_MCTP)
 	mctp_flash_init(mctp_inst);
 #endif
 	mctp_inst->is_servcie_start = 1;
@@ -871,9 +877,11 @@ __weak int pal_find_bus_in_mctp_port(mctp_port *p)
 	case MCTP_MEDIUM_TYPE_CONTROLLER_I3C:
 		bus = p->conf.i3c_conf.bus;
 		break;
+#if defined(CONFIG_USB_DEVICE_MCTP)
 	case MCTP_MEDIUM_TYPE_USB:
 		bus = p->conf.usb_conf.bus;
 		break;
+#endif
 	default:
 		LOG_WRN("Cannot find medium type");
 		return -1;

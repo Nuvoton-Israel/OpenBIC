@@ -97,10 +97,12 @@ typedef enum {
 	MCTP_MEDIUM_TYPE_MAX
 } MCTP_MEDIUM_TYPE;
 
+#if defined(CONFIG_USB_DEVICE_MCTP)
 /* serial extra medium data of endpoint */
 typedef struct _mctp_usb_ext_params {
 	uint32_t dummy; // TODO: test only
 } mctp_usb_ext_params;
+#endif
 
 /* smbus extra medium data of endpoint */
 typedef struct _mctp_i3c_ext_params {
@@ -125,7 +127,9 @@ typedef struct _mctp_ext_params {
 	union {
 		mctp_smbus_ext_params smbus_ext_params;
 		mctp_i3c_ext_params i3c_ext_params;
+#if defined(CONFIG_USB_DEVICE_MCTP)
 		mctp_usb_ext_params usb_ext_params;
+#endif
 	};
 } mctp_ext_params;
 
@@ -142,11 +146,13 @@ typedef uint16_t (*medium_rx)(void *mctp_p, uint8_t *buf, uint32_t len,
 typedef uint8_t (*endpoint_resolve)(uint8_t dest_endpoint, void **mctp_inst,
 				    mctp_ext_params *ext_params);
 
+#if defined(CONFIG_USB_DEVICE_MCTP)
 /* usb config for mctp medium_conf */
 typedef struct _mctp_usb_conf {
 	uint8_t bus;
 	uint8_t addr;
 } mctp_usb_conf;
+#endif
 
 /* i3c config for mctp medium_conf */
 typedef struct _mctp_i3c_conf {
@@ -164,7 +170,9 @@ typedef struct _mctp_smbus_conf {
 typedef union {
 	mctp_smbus_conf smbus_conf;
 	mctp_i3c_conf i3c_conf;
+#if defined(CONFIG_USB_DEVICE_MCTP)
 	mctp_usb_conf usb_conf;
+#endif
 } mctp_medium_conf;
 
 /* mctp tx message struct */
@@ -249,7 +257,7 @@ typedef struct _mctp {
 	/* for MCTP msg tag */
 	uint8_t msg_tag;
 
-#ifdef ENABLE_EDAF_OVER_MCTP
+#if defined(CONFIG_USB_DEVICE_MCTP) && defined(ENABLE_EDAF_OVER_MCTP)
 	/* for edaf over mctp */
 	struct flash_page page[FLASH_PAGE_LIST_LEN];
 	sys_slist_t flash_page_list;
@@ -315,8 +323,10 @@ uint8_t mctp_i3c_deinit(mctp *mctp_instance);
 uint16_t mctp_i3c_read_smq_blocking(void *mctp_p, uint8_t *buf, uint32_t len,
 				    mctp_ext_params *extra_data, k_timeout_t timeout);
 #endif
+#if defined(CONFIG_USB_DEVICE_MCTP)
 uint8_t mctp_usb_init(mctp *mctp_inst, mctp_medium_conf medium_conf);
 uint8_t mctp_usb_deinit(mctp *mctp_inst);
+#endif
 #ifdef ENABLE_MCTP_OBMF_I2C
 uint8_t mctp_obmf_i2c_init(mctp *mctp_inst, mctp_medium_conf medium_conf);
 uint8_t mctp_obmf_i2c_deinit(mctp *mctp_inst);
@@ -342,6 +352,7 @@ mctp_port *pal_find_mctp_port_by_channel_target(uint8_t target);
 bool pal_is_need_mctp_interval(mctp *mctp_inst);
 int pal_get_mctp_interval_ms(mctp *mctp_inst);
 
+#if defined(CONFIG_USB_DEVICE_MCTP) && defined(ENABLE_EDAF_OVER_MCTP)
 /* mctp_flash API */
 void mctp_flash_init(mctp *mctp_inst);
 void mctp_flash_free(mctp *mctp_inst);
@@ -351,6 +362,7 @@ int mctp_flash_erase(void *mctp_p, uint32_t offset, uint16_t len);
 int mctp_flash_msg_handler(void *mctp_p, uint8_t *buf, uint32_t len, mctp_ext_params ext_params);
 void mctp_flash_prefetch(void *mctp_p, uint32_t flash_addr);
 uint32_t mctp_ringbuf_space(void);
+#endif
 
 #ifdef __cplusplus
 }
