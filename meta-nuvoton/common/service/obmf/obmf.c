@@ -1222,6 +1222,11 @@ static int obmf_channel_config_fill(const struct obmf_plat_channel *pc,
 	case OBMF_ICP_CHANNEL_TYPE_I2C_CONTROLLER:
 		memcpy(data, &pc->cfg.i2c, sizeof(pc->cfg.i2c));
 		obmf_i2c_set_controller_bus(ch, pc->bus);
+		if (obmf_i2c_apply_speed(ch, pc->cfg.i2c.controller_speed) != 0) {
+			LOG_ERR("Channel %u: I2C speed %u not applied", ch,
+				pc->cfg.i2c.controller_speed);
+			return -EINVAL;
+		}
 		return sizeof(pc->cfg.i2c);
 	case OBMF_ICP_CHANNEL_TYPE_I2C_TARGET: {
 		obmf_i2c_target_config_data_t *tgt =
@@ -1994,6 +1999,10 @@ static void ch0_cfg_sanitize(obmf_channel_config_header_t *hdr)
 		}
 		break;
 	}
+	case OBMF_ICP_CHANNEL_TYPE_I2C_CONTROLLER:
+		obmf_i2c_config_written(hdr->channel_number,
+					(obmf_i2c_config_data_t *)data);
+		break;
 	case OBMF_ICP_CHANNEL_TYPE_I3C_CONTROLLER:
 		obmf_i3c_config_written((obmf_i3c_config_data_t *)data);
 		break;

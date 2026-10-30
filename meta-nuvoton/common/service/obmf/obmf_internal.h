@@ -103,6 +103,10 @@ int obmf_i3c_ibi_target_set(uint8_t channel, uint8_t dynamic_addr,
 			    uint16_t max_ibi_payload_len);
 /* Clamp the I3C Configuration Data after a host write (obmf_i3c.c) */
 void obmf_i3c_config_written(obmf_i3c_config_data_t *cfg);
+/* Program I2C_CONTROLLER_SPEED on the channel's bus (obmf_i2c.c) */
+int obmf_i2c_apply_speed(uint8_t channel, uint8_t speed);
+/* Apply I2C Controller Configuration Data after a host write (obmf_i2c.c) */
+void obmf_i2c_config_written(uint8_t channel, obmf_i2c_config_data_t *cfg);
 void obmf_i2c_target_channels_init(void);
 void obmf_serial_channels_init(void);
 

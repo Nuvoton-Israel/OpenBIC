@@ -82,6 +82,67 @@ void obmf_i2c_set_controller_bus(uint8_t channel, uint8_t bus)
 	i2c_controller_buses[idx] = bus;
 }
 
+/* I2C_CONTROLLER_SPEED currently programmed on each controller channel's bus */
+static uint8_t i2c_ctrl_speed[OBMF_MAX_I2C_CONTROLLER_CHANNELS];
+
+extern struct k_mutex i2c_mutex[];
+
+int obmf_i2c_apply_speed(uint8_t channel, uint8_t speed)
+{
+	int idx = i2c_ctrl_chan_to_idx(channel);
+	uint8_t mode;
+	int rc;
+
+	if (idx < 0 || i2c_controller_buses[idx] == 0xFF) {
+		return -EINVAL;
+	}
+
+	switch (speed) {
+	case OBMF_I2C_SPEED_100KHZ:
+		mode = I2C_SPEED_STANDARD;
+		break;
+	case OBMF_I2C_SPEED_400KHZ:
+		mode = I2C_SPEED_FAST;
+		break;
+	case OBMF_I2C_SPEED_1MHZ:
+		mode = I2C_SPEED_FAST_PLUS;
+		break;
+	default:
+		/* 3.4 MHz is not supported by the SMBus module; 4+ are reserved */
+		LOG_WRN("I2C CH%d: unsupported speed %u", channel, speed);
+		return -ENOTSUP;
+	}
+
+	uint8_t bus = i2c_controller_buses[idx];
+
+	/* Do not change SCL timing in the middle of a transfer */
+	if (k_mutex_lock(&i2c_mutex[bus], K_MSEC(1000)) != 0) {
+		return -EBUSY;
+	}
+	rc = i2c_freq_set(bus, mode, 0);
+	k_mutex_unlock(&i2c_mutex[bus]);
+	if (rc != 0) {
+		return -EIO;
+	}
+
+	i2c_ctrl_speed[idx] = speed;
+	LOG_INF("I2C CH%d: bus %u speed %u", channel, bus, speed);
+	return 0;
+}
+
+void obmf_i2c_config_written(uint8_t channel, obmf_i2c_config_data_t *cfg)
+{
+	int idx = i2c_ctrl_chan_to_idx(channel);
+
+	if (idx < 0 || cfg->controller_speed == i2c_ctrl_speed[idx]) {
+		return;
+	}
+	/* Keep the field consistent with the bus if the new speed is rejected */
+	if (obmf_i2c_apply_speed(channel, cfg->controller_speed) != 0) {
+		cfg->controller_speed = i2c_ctrl_speed[idx];
+	}
+}
+
 /*
  * Build an I2C Controller response into rsp_buf.  The I2C channel is an
  * interface-optimised channel: the response payload (obmf_i2c_response_t +

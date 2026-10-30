@@ -32,7 +32,7 @@
 
 
 &i2c1a {
-	clock-frequency = <I2C_BITRATE_STANDARD>;
+	clock-frequency = <I2C_BITRATE_FAST>;
 	status = "okay";
 };
 
