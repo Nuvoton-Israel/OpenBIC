@@ -1,0 +1,614 @@
+#include <nuvoton/npcm/npcm5/npcm5-espi-vws-map.dtsi>
+
+/ {
+	chosen {
+		zephyr,legacy_console = &uart1;
+
+		/* UARTs bridged to OBMF Serial channel 0 / 1 */
+		openbic,obmf-serial-0 = &uart2;
+	};
+};
+
+&uart2 {
+	status = "okay";
+	current-speed = <115200>;
+
+	/*EPSI UARTB to CR_UART2*/
+	ext-loopback;
+};
+
+&twd {
+       status = "okay";
+};
+
+
+&i2c1a {
+	clock-frequency = <I2C_BITRATE_STANDARD>;
+	status = "okay";
+};
+
+&i2c1b {
+    status = "disabled";
+};
+
+&i2c2a {
+	status = "okay";
+};
+
+&i2c3a {
+	status = "okay";
+};
+
+&i2c4a {
+	status = "disabled";
+};
+
+&i2c4b {
+	status = "disabled";
+};
+
+&i2c5a {
+	status = "okay";
+};
+
+&i2c6a {
+    status = "disabled";
+};
+
+&i2c6b {
+	status = "disabled";
+};
+
+&i2c7a {
+	status = "disabled";
+};
+
+&i2c8a {
+    status = "disabled";
+};
+
+&i2c9a {
+    status = "disabled";
+};
+
+&i2c10a {
+    status = "disabled";
+};
+
+&i2c11a {
+    status = "disabled";
+};
+
+&i2c12a {
+    status = "disabled";
+};
+
+/* Second OBMF I3C Controller channel (ch19), on the I3C6 pins (A5/B5) */
+&i3c5 {
+	status = "okay";
+	i2c-scl-hz = <100000>;
+	i3c-scl-hz = <8000000>;
+};
+
+
+/* Use for I3C_4 controller */
+&i3c4 {
+	status = "okay";
+	i2c-scl-hz = <100000>;
+	i3c-scl-hz = <12500000>;
+};
+
+
+
+&espi0 {
+	status = "okay";
+	rx-plsize = <64>;
+	tx-plsize = <64>;
+};
+
+/* Enable VW GPIO controller and all bank nodes */
+&vwgpio {
+	status = "okay";
+
+	/* Slave-to-Master (output, BIC->Host) */
+	vwgpsm0  { status = "okay"; };
+	vwgpsm1  { status = "okay"; };
+	vwgpsm2  { status = "okay"; };
+	vwgpsm3  { status = "okay"; };
+	vwgpsm4  { status = "okay"; };
+	vwgpsm5  { status = "okay"; };
+	vwgpsm6  { status = "okay"; };
+	vwgpsm7  { status = "okay"; };
+	vwgpsm8  { status = "okay"; };
+	vwgpsm9  { status = "okay"; };
+	vwgpsm10 { status = "okay"; };
+	vwgpsm11 { status = "okay"; };
+	vwgpsm12 { status = "okay"; };
+	vwgpsm13 { status = "okay"; };
+	vwgpsm14 { status = "okay"; };
+	vwgpsm15 { status = "okay"; };
+
+	/* Master-to-Slave (input, Host->BIC) */
+	vwgpms0  { status = "okay"; };
+	vwgpms1  { status = "okay"; };
+	vwgpms2  { status = "okay"; };
+	vwgpms3  { status = "okay"; };
+	vwgpms4  { status = "okay"; };
+	vwgpms5  { status = "okay"; };
+	vwgpms6  { status = "okay"; };
+	vwgpms7  { status = "okay"; };
+	vwgpms8  { status = "okay"; };
+	vwgpms9  { status = "okay"; };
+	vwgpms10 { status = "okay"; };
+	vwgpms11 { status = "okay"; };
+	vwgpms12 { status = "okay"; };
+	vwgpms13 { status = "okay"; };
+	vwgpms14 { status = "okay"; };
+	vwgpms15 { 
+		status = "okay"; 
+		gpio-line-names =
+		    "CPU100", "", "", "CPU200";
+	};
+};
+
+
+/* Labels expected by common code for the internal (MCP) and external (SHD) flash */
+&qspi_spim {
+	ext_flash_mcp: w25q16@0 { };
+};
+
+&qspi_fiu0 {
+	ext_flash_shd: w25q256jv@0 { };
+};
+
+/* Enable SGPIO0 (siox0)
+ *   Output ports (0-7):  pin-offset=0,8,16,24,32,40,48,56  -> pins 0-63
+ *   Input ports  (8-15): pin-offset=64,72,80,88,96,104,112,120 -> pins 64-127
+ */
+&sgpio0 {
+	status = "okay";
+
+	/* Output banks: SGPIO0_0 to SGPIO0_7 (pins 0-63) */
+	sgpio0_0 {
+		status = "okay";
+		gpio-line-names =
+            "SPIO00_OBMF_0", "SPIO00_OBMF_1", "SPIO00_OBMF_2", "SPIO00_OBMF_3",
+			"SPIO00_OBMF_4", "SPIO00_OBMF_5", "SPIO00_OBMF_6", "SPIO00_OBMF_7";
+
+	};
+	sgpio0_1 {
+		status = "okay";
+	};
+	sgpio0_2 {
+		status = "okay";
+	};
+	sgpio0_3 {
+		status = "okay";
+	};
+	sgpio0_4 {
+		status = "okay";
+	};
+	sgpio0_5 {
+		status = "okay";
+	};
+	sgpio0_6 {
+		status = "okay";
+		gpio-line-names =
+            "BAN", "", "MIA", "",
+			"", "", "", "";
+	};
+	sgpio0_7 {
+		status = "okay";
+	};
+
+	/* Input banks: SGPIO0_8 to SGPIO0_f (pins 64-127) */
+	sgpio0_8 {
+		status = "okay";
+	};
+	sgpio0_9 {
+		status = "okay";
+	};
+	sgpio0_a {
+		status = "okay";
+	};
+	sgpio0_b {
+		status = "okay";
+	};
+	sgpio0_c {
+		status = "okay";
+	};
+	sgpio0_d {
+		status = "okay";
+	};
+	sgpio0_e {
+		status = "okay";
+	};
+	sgpio0_f {
+		status = "okay";
+	};
+};
+
+/* Enable SGPIO1 (siox1) for OBMF SGPIO channel (channel 6)
+ *   Output ports (0-7):  pin-offset=0,8,16,24,32,40,48,56  -> pins 0-63   (SGPIO_0~63)
+ *   Input ports  (8-15): pin-offset=64,72,80,88,96,104,112,120 -> pins 64-127 (SGPIO_64~127)
+ */
+&sgpio1 {
+	status = "okay";
+
+	/* Output banks: SGPIO1_0 to SGPIO1_7 (pins 0-63) */
+	sgpio1_0 {
+		status = "okay";
+	};
+	sgpio1_1 {
+		status = "okay";
+	};
+	sgpio1_2 {
+		status = "okay";
+	};
+	sgpio1_3 {
+		status = "okay";
+	};
+	sgpio1_4 {
+		status = "okay";
+	};
+	sgpio1_5 {
+		status = "okay";
+	};
+	sgpio1_6 {
+		status = "okay";
+	};
+	sgpio1_7 {
+		status = "okay";
+	};
+
+	/* Input banks: SGPIO1_8 to SGPIO1_f (pins 64-127) */
+	sgpio1_8 {
+		status = "okay";
+	};
+	sgpio1_9 {
+		status = "okay";
+	};
+	sgpio1_a {
+		status = "okay";
+	};
+	sgpio1_b {
+		status = "okay";
+	};
+	sgpio1_c {
+		status = "okay";
+	};
+	sgpio1_d {
+		status = "okay";
+	};
+	sgpio1_e {
+		status = "okay";
+	};
+	sgpio1_f {
+		status = "okay";
+	};
+};
+
+/* SGPIO controller pinctrl and bank definitions */
+&sgpio0 {
+	status = "okay";
+	pinctrl-0 = <&iox1_ldsh_dout_din_sclk_gpio74_75_f2_f3>;
+	pinctrl-names = "default";
+	nuvoton,input-ngpios = <64>;
+	nuvoton,output-ngpios = <64>;
+	nuvoton,bus-freq = <8000000>;
+	sgpio0_0: sgpio0_0 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <0>;
+	};
+
+	sgpio0_1: sgpio0_1 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <8>;
+	};
+
+	sgpio0_2: sgpio0_2 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <16>;
+	};
+
+	sgpio0_3: sgpio0_3 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <24>;
+	};
+
+	sgpio0_4: sgpio0_4 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <32>;
+	};
+
+	sgpio0_5: sgpio0_5 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <40>;
+	};
+
+	sgpio0_6: sgpio0_6 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <48>;
+	};
+
+	sgpio0_7: sgpio0_7 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <56>;
+	};
+
+	sgpio0_8: sgpio0_8 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <64>;
+	};
+
+	sgpio0_9: sgpio0_9 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <72>;
+	};
+
+	sgpio0_a: sgpio0_a {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <80>;
+	};
+
+	sgpio0_b: sgpio0_b {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <88>;
+	};
+
+	sgpio0_c: sgpio0_c {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <96>;
+	};
+
+	sgpio0_d: sgpio0_d {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <104>;
+	};
+
+	sgpio0_e: sgpio0_e {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <112>;
+	};
+
+	sgpio0_f: sgpio0_f {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <120>;
+	};
+};
+
+&sgpio1 {
+	status = "okay";
+	pinctrl-0 = <&iox2_ldsh_dout_din_sclk_gpioa0_a1_a3_a4>;
+	pinctrl-names = "default";
+	nuvoton,input-ngpios = <64>;
+	nuvoton,output-ngpios = <64>;
+	nuvoton,bus-freq = <8000000>;
+	sgpio1_0: sgpio1_0 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <0>;
+	};
+
+	sgpio1_1: sgpio1_1 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <8>;
+	};
+
+	sgpio1_2: sgpio1_2 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <16>;
+	};
+
+	sgpio1_3: sgpio1_3 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <24>;
+	};
+
+	sgpio1_4: sgpio1_4 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <32>;
+	};
+
+	sgpio1_5: sgpio1_5 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <40>;
+	};
+
+	sgpio1_6: sgpio1_6 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <48>;
+	};
+
+	sgpio1_7: sgpio1_7 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <56>;
+	};
+
+	sgpio1_8: sgpio1_8 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <64>;
+	};
+
+	sgpio1_9: sgpio1_9 {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <72>;
+	};
+
+	sgpio1_a: sgpio1_a {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <80>;
+	};
+
+	sgpio1_b: sgpio1_b {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <88>;
+	};
+
+	sgpio1_c: sgpio1_c {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <96>;
+	};
+
+	sgpio1_d: sgpio1_d {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <104>;
+	};
+
+	sgpio1_e: sgpio1_e {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <112>;
+	};
+
+	sgpio1_f: sgpio1_f {
+		#gpio-cells = <2>;
+		gpio-controller;
+		ngpios = <8>;
+		interrupt-controller;
+		#interrupt-cells = <2>;
+		pin-offset = <120>;
+	};
+};
+
+&host_sub {
+	status = "okay";
+};
+
+&kcs1 {
+	status = "okay";
+};
+
+&kcs2 {
+	status = "okay";
+};
+
+&kcs3 {
+	status = "okay";
+};
+
+&kcs4 {
+	status = "okay";
+};
