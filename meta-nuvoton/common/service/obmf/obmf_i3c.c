@@ -1080,7 +1080,11 @@ static void ibi_ctx_refresh(uint8_t bus)
 
 		struct obmf_ibi_ctx *ctx = ibi_ctx_find_pid(bus, desc->pid);
 
-		if (!ctx)
+		/* Already registered: enabling again only makes the driver
+		 * reject the duplicate IBI rule (and log an error) on every
+		 * request.
+		 */
+		if (!ctx || (ctx->desc == desc && desc->ibi_cb == obmf_i3c_ibi_cb))
 			continue;
 
 		ctx->desc = desc;
