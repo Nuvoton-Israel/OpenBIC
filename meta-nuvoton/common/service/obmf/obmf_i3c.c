@@ -636,6 +636,26 @@ static void handle_daa(uint8_t channel, uint8_t bus,
 		       uint8_t *rsp_buf, uint32_t *rsp_len)
 {
 	const struct device *master = dev_i3c[bus];
+	struct i3c_driver_data *bus_data = (struct i3c_driver_data *)master->data;
+	struct i3c_device_desc *desc, *next;
+
+	/* Step 0: forget the previous enumeration. ENTDAA only looks up the
+	 * devicetree list, so targets found by an earlier DAA would get a new
+	 * pool descriptor while the stale one keeps its address slot and IBI
+	 * rule. Drop IBI and detach (which frees slot and descriptor) first.
+	 */
+	SYS_SLIST_FOR_EACH_CONTAINER_SAFE(&bus_data->attached_dev.devices.i3c,
+					  desc, next, node) {
+		if (desc->dynamic_addr && i3c_device_is_ibi_capable(desc)) {
+			(void)i3c_ibi_disable(desc);
+		}
+		if (i3c_device_desc_in_pool(desc)) {
+			(void)i3c_detach_i3c_device(desc);
+		} else if (desc->dynamic_addr) {
+			i3c_addr_slots_mark_free(&bus_data->attached_dev.addr_slots,
+						 desc->dynamic_addr);
+		}
+	}
 
 	/* Step 1: RSTDAA - release all previously assigned dynamic addresses. */
 	int ret = i3c_bus_rstdaa_all(master);
@@ -668,7 +688,6 @@ static void handle_daa(uint8_t channel, uint8_t bus,
 	uint32_t dev_space = OBMF_I3C_MAX_RSP_PAYLOAD;
 	uint8_t num_devs = 0;
 	uint32_t dev_offset = 0;
-	struct i3c_device_desc *desc;
 
 	I3C_BUS_FOR_EACH_I3CDEV(master, desc) {
 		uint8_t addr = desc->dynamic_addr;
