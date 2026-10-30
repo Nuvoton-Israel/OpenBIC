@@ -120,6 +120,7 @@ static inline uint8_t obmf_icp_get_channel_type(uint8_t channel)
 	case OBMF_ICP_I2C_TARGET_CHANNEL_1:
 		return OBMF_ICP_CHANNEL_TYPE_I2C_TARGET;
 	case OBMF_ICP_I3C_CONTROLLER_CHANNEL:
+	case OBMF_ICP_I3C_CONTROLLER_CHANNEL_1:
 		return OBMF_ICP_CHANNEL_TYPE_I3C_CONTROLLER;
 	default:
 		return OBMF_ICP_CHANNEL_TYPE_MMIO;
@@ -663,6 +664,8 @@ static obmf_channel_config_header_t *obmf_chan_cfg_hdr(uint8_t channel)
 			OBMF_I2C_TGT_CHAN_IDX(channel)].header;
 	case OBMF_ICP_I3C_CONTROLLER_CHANNEL:
 		return &discovery_struct.i3c_channel_config.header;
+	case OBMF_ICP_I3C_CONTROLLER_CHANNEL_1:
+		return &discovery_struct.i3c1_channel_config.header;
 	default:
 		return NULL;
 	}
@@ -1036,7 +1039,7 @@ static int obmf_channel_config_fill(const struct obmf_plat_channel *pc,
 	}
 	case OBMF_ICP_CHANNEL_TYPE_I3C_CONTROLLER:
 		memcpy(data, &pc->cfg.i3c, sizeof(pc->cfg.i3c));
-		obmf_i3c_set_controller_bus(pc->bus);
+		obmf_i3c_set_controller_bus(ch, pc->bus);
 		return sizeof(pc->cfg.i3c);
 	default:
 		return -ENOTSUP;
@@ -1376,7 +1379,8 @@ int obmf_get_response(uint8_t *msg, uint32_t len,
 					   rsp_buf, rsp_len);
 			break;
 		}
-		case OBMF_ICP_I3C_CONTROLLER_CHANNEL: {
+		case OBMF_ICP_I3C_CONTROLLER_CHANNEL:
+		case OBMF_ICP_I3C_CONTROLLER_CHANNEL_1: {
 			/* Host (BMC) drives an I3C transaction through us
 			 * (Producer side) */
 			handle_i3c_request(hdr, payload, payload_len,
@@ -1440,6 +1444,7 @@ int obmf_get_response(uint8_t *msg, uint32_t len,
 			handle_i2c_target_response(hdr, payload, payload_len);
 			break;
 		case OBMF_ICP_I3C_CONTROLLER_CHANNEL:
+		case OBMF_ICP_I3C_CONTROLLER_CHANNEL_1:
 			handle_i3c_response(hdr, payload, payload_len);
 			break;
 		default:
@@ -1730,6 +1735,8 @@ static void handle_ch0_write_req(obmf_icp_header_t *req_hdr,
 		{ CH0_SERIAL_CHAN_1_CONFIG_OFFSET,
 		  sizeof(obmf_serial_config_data_t) },
 		{ CH0_I3C_CHAN_CONFIG_OFFSET,
+		  sizeof(obmf_i3c_config_data_t) },
+		{ CH0_I3C1_CHAN_CONFIG_OFFSET,
 		  sizeof(obmf_i3c_config_data_t) },
 	};
 
