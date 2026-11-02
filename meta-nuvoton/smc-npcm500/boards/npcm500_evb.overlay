@@ -124,13 +124,13 @@
  * Supported M7 silicon rates: 50 / 100 / 200 / 400 MHz — keep both files in sync.
  */
 &pcc {
-	clock-frequency = <DT_FREQ_M(96)>;
+	clock-frequency = <DT_FREQ_M(192)>;
 	core-prescaler = <1>;
-	apb1-prescaler = <1>;
-	apb2-prescaler = <1>;
-	apb3-prescaler = <1>;
+	apb1-prescaler = <2>;
+	apb2-prescaler = <2>;
+	apb3-prescaler = <2>;
 	ahb6-prescaler = <1>;
-	fiu-prescaler = <1>;
+	fiu-prescaler = <2>;
 	i3c-tc-prescaler = <1>;
 };
 
