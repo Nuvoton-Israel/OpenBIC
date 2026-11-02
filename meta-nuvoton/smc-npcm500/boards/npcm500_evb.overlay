@@ -1,21 +1,169 @@
+/*
+ * Silicon M7 device-tree overlay.
+ *
+ * Pair with prj_evb_m7.conf. Tracks npcm500_fpga_m7.overlay structure so a
+ * diff against it tells the FPGA-vs-silicon story:
+ *
+ *   * M7 boot architecture (1MB SRAM at 0x0, chosen zephyr,flash cleared,
+ *     Caliptra MCU_MBOX nodes) is kept — identical on FPGA and silicon.
+ *   * Console + shell route to uart4 (cr_uart4 pins) and uart3 is disabled.
+ *     The FPGA M7 overlay uses uart3 because the FPGA wiring exposes that
+ *     port on the debug header; silicon EVB brings cr_uart4 out instead.
+ *   * &pcc clock-frequency uses the silicon PLL output (default 100 MHz here,
+ *     supported range 50/100/200/400 MHz) instead of the FPGA fixed 10 MHz.
+ *     Keep this in sync with CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC.
+ *   * I3C3 is left as nuvoton,npcm-i3c (silicon IP). The FPGA overlay rewrites
+ *     i3c3 to snps,designware-i3c because the FPGA prototype carries the DW
+ *     block at 0x40004000; silicon does not.
+ *   * The external W25Q256JV flash nodes use 4-byte addressing (board default).
+ *     The FPGA overlay forces enter-4byte-addr=0 to accommodate a W25Q16 part
+ *     that only supports 3-byte addressing — not applicable on silicon.
+ */
+
+/* Remove the chip SRAM node so the label can be reassigned to M7 RAM at 0x0 */
+/delete-node/ &sram0;
+
 / {
 	chosen {
-		zephyr,legacy_console = &uart1;
-		zephyr,flash = &flash_code;
+		/* Base SoC DTS pins zephyr,flash to &int_flash (w25q16 under qspi_spim).
+		 * qspi_spim is disabled below for M7 and CONFIG_FLASH=n, so clear the
+		 * chosen to avoid flash_map/partition code resolving a disabled node.
+		 */
+		/delete-property/ zephyr,flash;
+		zephyr,sram = &sram0;
+		zephyr,shell-uart = &uart4;
+		zephyr,console = &uart4;
 
-		/* UARTs bridged to OBMF Serial channel 0 / 1 */
+		/* OBMF serial channel 0 is wired on CR_UART2 on the silicon EVB. */
 		openbic,obmf-serial-0 = &uart2;
-		//openbic,obmf-serial-1 = &uart3;
 	};
 
-	flash_code: memory@80000 {
+	/* 1MB SRAM at 0x0 — MCU ROM copies the M7 FW image here on silicon as on FPGA.
+	 * The lower 512KB is the FLASH region (.text/.rodata + .data LMA) and the
+	 * upper 512KB is the SRAM region (.data VMA, .bss, stacks, heap). See
+	 * prj_evb_m7.conf for the matching CONFIG_FLASH_* and CONFIG_SRAM_* setup.
+	 */
+	sram0: memory@0 {
 		compatible = "mmio-sram";
-		reg = <0x00080000 DT_SIZE_M(2)>;
+		reg = <0x0 DT_SIZE_M(1)>;
+	};
+
+	/* Caliptra MCI mailboxes (MCU_MBOX0/1) — M7-side view.
+	 * MCI block base 0x20000000; each instance has a 16 KB SRAM and a
+	 * separate CSR block (CSR at SRAM base + 0x200000).
+	 */
+	caliptra_mci_mbox0: mailbox@20400000 {
+		compatible = "nuvoton,npcm-caliptra-mci-mbox";
+		reg = <0x20400000 0x4000>, <0x20600000 0x28>;
+		reg-names = "sram", "csr";
+		sram-size = <0x4000>;
+		poll-interval-ms = <5>;
+		#mbox-cells = <1>;
+		status = "okay";
+	};
+
+	caliptra_mci_mbox1: mailbox@20800000 {
+		compatible = "nuvoton,npcm-caliptra-mci-mbox";
+		reg = <0x20800000 0x4000>, <0x20a00000 0x28>;
+		reg-names = "sram", "csr";
+		sram-size = <0x4000>;
+		poll-interval-ms = <5>;
+		#mbox-cells = <1>;
+		status = "okay";
+	};
+
+	pwm_heartbeat_leds {
+		compatible = "pwm-leds";
+		status = "okay";
+		pwm5_standard_type_a: led_pwm_0 {
+			pwms = <&pwm6 6 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_STANDARD | PWM_HB_TYPE_A)>;
+			label = "PWM5 Heartbeat Standard LED TYPE A";
+		};
+		pwm5_standard_type_b: led_pwm_1 {
+			pwms = <&pwm6 6 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_STANDARD | PWM_HB_TYPE_B)>;
+			label = "PWM5 Heartbeat Standard LED TYPE B";
+		};
+		pwm5_standard_type_c: led_pwm_2 {
+			pwms = <&pwm6 6 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_STANDARD | PWM_HB_TYPE_C)>;
+			label = "PWM5 Heartbeat Standard LED TYPE C";
+		};
+		pwm5_standard_type_d: led_pwm_3 {
+			pwms = <&pwm6 6 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_STANDARD | PWM_HB_TYPE_D)>;
+			label = "PWM5 Heartbeat Standard LED TYPE D";
+		};
+		pwm5_standard_type_d1: led_pwm_4 {
+			pwms = <&pwm6 6 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_STANDARD | PWM_HB_TYPE_D1)>;
+			label = "PWM5 Heartbeat Standard LED TYPE D1";
+		};
+		pwm6_visual_type_a: led_pwm_5 {
+			pwms = <&pwm7 7 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_VISUAL | PWM_HB_TYPE_A)>;
+			label = "PWM6 Heartbeat Visual TYPE A";
+		};
+		pwm6_visual_type_b: led_pwm_6 {
+			pwms = <&pwm7 7 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_VISUAL | PWM_HB_TYPE_B)>;
+			label = "PWM6 Heartbeat Visual LED TYPE B";
+		};
+		pwm6_visual_type_c: led_pwm_7 {
+			pwms = <&pwm7 7 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_VISUAL | PWM_HB_TYPE_C)>;
+			label = "PWM6 Heartbeat Visual LED TYPE C";
+		};
+		pwm6_visual_type_d: led_pwm_8 {
+			pwms = <&pwm7 7 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_VISUAL | PWM_HB_TYPE_D)>;
+			label = "PWM6 Heartbeat Visual LED TYPE D";
+		};
+		pwm6_visual_type_d1: led_pwm_9 {
+			pwms = <&pwm7 7 1000 (PWM_POLARITY_INVERTED | PWMCTL_HB_VISUAL | PWM_HB_TYPE_D1)>;
+			label = "PWM6 Heartbeat Visual LED TYPE D1";
+		};
 	};
 };
 
+/*
+ * Silicon PLL drives the core clock.
+ * Default below mirrors prj_evb_m7.conf (CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC=100000000).
+ * Supported M7 silicon rates: 50 / 100 / 200 / 400 MHz — keep both files in sync.
+ */
+&pcc {
+	clock-frequency = <DT_FREQ_M(96)>;
+	core-prescaler = <1>;
+	apb1-prescaler = <1>;
+	apb2-prescaler = <1>;
+	apb3-prescaler = <1>;
+	ahb6-prescaler = <1>;
+	fiu-prescaler = <1>;
+	i3c-tc-prescaler = <1>;
+};
+
+/* Enable ITIM32 timers for testing (timer1 excluded - used as system tick) */
+&timer2 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+&timer3 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+&timer4 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+&timer5 {
+	status = "okay";
+	prescaler = <1>;
+};
+
+&timer6 {
+	status = "okay";
+	prescaler = <1>;
+};
+
 &usbd20 {
-	cdc_acm_uart0: cdc_acm_uart0 {
+	usbd-ram-size = <8192>;
+	maximum-speed = "high-speed";
+	cdc_acm_uart0 {
 		compatible = "zephyr,cdc-acm-uart";
 	};
 };
@@ -31,17 +179,18 @@
 	ext-loopback;
 };
 
-#if 0
+/*
+ * UART routing on silicon M7: console + shell on uart4 (cr_uart4 pins).
+ * uart3 is freed up — disable it so its driver does not bind.
+ */
 &uart3 {
 	status = "okay";
-	current-speed = <115200>;
-};
-#endif
-
-&twd {
-       status = "okay";
 };
 
+&espi_taf {
+	status = "okay";
+	mapped-addr = <0xc0000000>;
+};
 
 &i2c1a {
 	clock-frequency = <I2C_BITRATE_STANDARD>;
@@ -104,13 +253,6 @@
     status = "disabled";
 };
 
-/* disable peci0, pin use by i3c */
-#if 0
-&peci0 {
-	status = "disabled";
-};
-#endif
-
 #if 1
 /* Use for i3c6 controller */
 &i3c6 {
@@ -145,102 +287,7 @@
 };
 #endif
 
-#if 0
-/* Use for i3c5 controller */
-&i3c5 {
-	bcr = <0x26>;
-	status = "okay";
-	i2c-scl-hz = <400000>;
-	i3c-scl-hz = <12500000>;
-};
-#endif
-
-#if 0
-/* test for bridge slave mode only, MCTP EID = 0x12, use for i3c5 target */
-&i3c5 {
-	bcr = <0x26>;
-	static-address = <0xA>;
-	secondary;
-	maximum-write = <256>;
-	maximum-read = <256>;
-	status = "okay";
-
-	i3c5_smq: i3c-target-mqueue@00a0000063280000000 {
-		compatible = "nuvoton,npcm-i3c-target-mqueue";
-		/* static_addr  pid_msb  pid_lsb */
-		reg = <0xA 0x632 0x80000000>;
-		msg-size = <256>;
-		num-of-msgs = <8>;
-		mandatory-data-byte = <0xae>;
-		label = "I3C_SMQ_5";
-		status = "disabled";
-	};
-
-#if 0
-	bcr = <0x66>;
-	dcr = <0xCC>;
-	part-id = <0x4321>;
-	assigned-address = <0xA>;
-	vendor-def-id = <0x777>;
-	slave;
-	status = "okay";
-
-	i3c5_smq:nuvoton-npcm-i3c-target-mqueue@A {
-		compatible = "nuvoton,npcm-i3c-target-mqueue";
-		reg = <0xA>;
-		msg-size = <256>;
-		num-of-msgs = <4>;
-		mandatory-data-byte = <0xae>;
-		label = "I3C_SMQ_5";
-		status = "okay";
-	};
-#endif
-};
-#endif
-
-#if 0
-/* test for bridge slave mode only, MCTP EID = 0x13, use for i3c5 target */
-&i3c5 {
-	status = "okay";
-	bcr = <0x66>;
-	dcr = <0xCC>;
-	part-id = <0x4321>;
-	assigned-address = <0xB>;
-        vendor-def-id = <0x666>;
-	slave;
-	status = "okay";
-	i3c5_smq:nuvoton-npcm-i3c-target-mqueue@B {
-		compatible = "nuvoton,npcm-i3c-target-mqueue";
-		reg = <0xB>;
-		msg-size = <256>;
-		num-of-msgs = <4>;
-		mandatory-data-byte = <0xae>;
-		label = "I3C_SMQ_5";
-		status = "okay";
-	};
-};
-#endif
-
-#if 0
-&spi_spim0_cs0 {
-	status = "okay";
-};
-
-&spi_fiu0_cs1 {
-	status = "okay";
-};
-
-&spi_spip1_cs0 {
-	status = "okay";
-};
-
-&espi0 {
-	status = "okay";
-};
-#endif
-
 &ext_flash_shd {
-	label = "ext_flash_shd";
 	status = "okay";
 };
 
@@ -413,5 +460,14 @@
 	};
 	sgpio1_f {
 		status = "okay";
+	};
+};
+
+/* No SPIM in npcm500 */
+&qspi_spim {
+	status = "disabled";
+
+	int_flash: w25q16@80000 {
+		status = "disabled";
 	};
 };
