@@ -38,19 +38,15 @@ extern struct k_mutex mutex_dev[I3C_MAX_NUM];
 /* Physical bus of each I3C Controller channel; 0xFF = not configured */
 static uint8_t i3c_controller_bus[OBMF_MAX_I3C_CONTROLLER_CHANNELS] = { 0xFF, 0xFF };
 
-#ifdef i3c_master_register_hj_callback
 static void i3c_hotjoin_cb(const struct device *dev, void *user_data);
-#endif
 
 void obmf_i3c_set_controller_bus(uint8_t channel, uint8_t bus)
 {
 	i3c_controller_bus[OBMF_I3C_CTRL_CHAN_IDX(channel)] = bus;
 
-#ifdef i3c_master_register_hj_callback
 	if (bus < I3C_MAX_NUM && dev_i3c[bus])
-		i3c_master_register_hj_callback(dev_i3c[bus], i3c_hotjoin_cb,
-						(void *)(uintptr_t)channel);
-#endif
+		i3c_ibi_hotjoin_callback_register(dev_i3c[bus], i3c_hotjoin_cb,
+						 (void *)(uintptr_t)channel);
 }
 
 /* I3C Controller channel bound to a physical bus, or 0 if none is. */
@@ -652,6 +648,12 @@ static void handle_daa(uint8_t channel, uint8_t bus,
 	 * NACK indicates no more participants.
 	 */
 	ret = i3c_do_daa(master);
+	/* The NPCM driver returns -EBADMSG when no device answers ENTDAA. An
+	 * empty bus is a valid result: report zero devices.
+	 */
+	if (ret == -EBADMSG) {
+		ret = 0;
+	}
 	if (ret < 0) {
 		LOG_ERR("bus_init: DAA failed: %d", ret);
 		build_i3c_response(channel, i3c_errno_to_chan_status(ret),
@@ -1070,7 +1072,6 @@ static void ibi_ctx_refresh(uint8_t bus)
 
 /* ── I3C_EVT_HOTJOIN_NOTIFICATION ──────────────────────────────────────── */
 
-#ifdef i3c_master_register_hj_callback
 /*
  * Called by the driver (system workqueue) after the DAA it runs for a
  * Hot-Join request. Re-register the IBIs of re-attached devices, then tell
@@ -1109,7 +1110,6 @@ static void i3c_hotjoin_cb(const struct device *dev, void *user_data)
 		LOG_INF("I3C CH%d Hot-Join: notified BMC", channel);
 	}
 }
-#endif
 
 /* ── I3C_EVT_IBI_NOTIFICATION response handler ─────────────────────────── */
 
