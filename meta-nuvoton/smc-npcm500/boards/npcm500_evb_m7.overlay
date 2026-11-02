@@ -132,6 +132,7 @@
 	ahb6-prescaler = <1>;
 	fiu-prescaler = <2>;
 	i3c-tc-prescaler = <1>;
+	css-prescaler = <4>; /* CSS_FCLK runs at 48MHz */
 };
 
 /* Enable ITIM32 timers for testing (timer1 excluded - used as system tick) */
