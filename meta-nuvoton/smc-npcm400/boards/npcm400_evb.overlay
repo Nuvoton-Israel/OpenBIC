@@ -83,22 +83,26 @@
     status = "disabled";
 };
 
-/* Second OBMF I3C Controller channel (ch19), on the I3C6 pins (A5/B5) */
+/*
+ * OBMF I3C controller channels. hal_i3c maps bus N to the node label i3c(N+1),
+ * so I3C_BUS_CONTROLLER_TO_HUB (4) is i3c5 and I3C_BUS_CONTROLLER_TO_HUB_1 (5)
+ * is i3c6. A BCR with the controller-capable role is required, otherwise the
+ * driver leaves the controller disabled.
+ */
 &i3c5 {
+	bcr = <0x66>;
 	status = "okay";
-	i2c-scl-hz = <100000>;
-	i3c-scl-hz = <8000000>;
-};
-
-
-/* Use for I3C_4 controller */
-&i3c4 {
-	status = "okay";
-	i2c-scl-hz = <100000>;
+	i2c-scl-hz = <400000>;
 	i3c-scl-hz = <12500000>;
 };
 
-
+/* Second OBMF I3C Controller channel (ch19), on the I3C6 pins */
+&i3c6 {
+	bcr = <0x66>;
+	status = "okay";
+	i2c-scl-hz = <400000>;
+	i3c-scl-hz = <8000000>;
+};
 
 &espi0 {
 	status = "okay";
