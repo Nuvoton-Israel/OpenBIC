@@ -668,9 +668,9 @@ static void handle_daa(uint8_t channel, uint8_t bus,
 	}
 
 	/* Step 1: RSTDAA - release all previously assigned dynamic addresses. */
-	ret = i3c_bus_rstdaa_all(master);
-	if (ret != 0) {
-		LOG_DBG("I3C CH%d: RSTDAA failed (ret=%d), continuing", channel, ret);
+	int rstdaa_ret = i3c_bus_rstdaa_all(master);
+	if (rstdaa_ret != 0) {
+		LOG_DBG("I3C CH%d: RSTDAA failed (ret=%d), continuing", channel, rstdaa_ret);
 	}
 
 	/* Step 2: ENTDAA. The NPCM4xx hardware runs the full arbitration loop
@@ -682,6 +682,15 @@ static void handle_daa(uint8_t channel, uint8_t bus,
 	 * empty bus is a valid result: report zero devices.
 	 */
 	if (ret == -EBADMSG) {
+		ret = 0;
+	}
+	/* If neither the RSTDAA broadcast nor ENTDAA completed, the controller
+	 * never got the bus at all (nothing wired, no pull-ups or an unpowered
+	 * pin supply). Report an empty bus so the channel still registers on
+	 * the BMC; a later DO_DAA (Hot-Join or rediscovery) retries it.
+	 */
+	if (ret == -ETIMEDOUT && rstdaa_ret == -ETIMEDOUT) {
+		LOG_WRN("I3C CH%d: bus %d unresponsive, reporting no devices", channel, bus);
 		ret = 0;
 	}
 	if (ret < 0) {
