@@ -68,6 +68,7 @@ int pal_record_bios_fw_version(uint8_t *buf, uint8_t size)
 }
 
 /* Sensor service */
+#ifndef CONFIG_SMC_PLDM_SENSOR
 sensor_cfg *sensor_config;
 uint8_t sensor_config_count;
 
@@ -141,3 +142,4 @@ void cmd_control_sensor_polling(const struct shell *shell, size_t argc, char **a
 {
 	sensor_cmd_not_supported(shell);
 }
+#endif /* CONFIG_SMC_PLDM_SENSOR */

@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "OpenBIC SMC NPCM400"
+
+config SMC_MCTP_I2C
+	bool "MCTP over SMBus endpoint on I2C_BUS1"
+	help
+	  Run an MCTP over SMBus endpoint as I2C target 0x20 (8-bit) on
+	  I2C_BUS1 (i2c1a). The bus is then no longer passed through to the
+	  OBMF I2C Target channel. Used when this SMC is the downstream device
+	  (SMC2) behind an OBMF bridge, see boards/npcm400_evb_smc2.conf.
+
+config SMC_MCTP_I3C
+	bool "MCTP over I3C target endpoint"
+	depends on I3C_TARGET_MQUEUE
+	help
+	  Run an MCTP over I3C endpoint on every I3C bus that has an
+	  i3cN_smq target message queue node in the devicetree. Used when this
+	  SMC is the downstream device (SMC2) behind an OBMF bridge, see
+	  boards/npcm400_evb_smc2.overlay.
+
+config SMC_PLDM_SENSOR
+	bool "PLDM sensor monitoring"
+	depends on ADC
+	help
+	  Build the common sensor service and expose the NPCM400 ADC voltages
+	  (AVSB, VSB, VCC, VHIF) as PLDM numeric sensors and GPIO26 as a PLDM
+	  state sensor. Used on the downstream device (SMC2), see
+	  boards/npcm400_evb_smc2.conf.
+
+source "Kconfig.zephyr"

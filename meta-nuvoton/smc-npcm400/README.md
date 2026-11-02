@@ -37,6 +37,18 @@ Run the following command to build the OpenBIC firmware for NPCM400:
 west build -p always -b npcm400_evb openbic/meta-nuvoton/smc-npcm400
 ```
 
+This is the OBMF bridge (SMC1) image: OBMF and MCTP over USB to the BMC.
+
+To build the downstream device (SMC2) image instead, which has no OBMF and is
+an MCTP endpoint over SMBus (I2C target 0x20 on I2C_BUS1) and over I3C (target
+on the I3C5 and I3C6 pins) towards SMC1:
+```bash
+west build -p always -b npcm400_evb openbic/meta-nuvoton/smc-npcm400 -- \
+  -DEXTRA_CONF_FILE=boards/npcm400_evb_smc2.conf \
+  -DDTC_OVERLAY_FILE=boards/npcm400_evb_smc2.overlay
+```
+The SMC2 image reports MCTP UUID node 2 so mctpd does not merge it with SMC1.
+
 ### Flash Programming
 
 #### J-Link

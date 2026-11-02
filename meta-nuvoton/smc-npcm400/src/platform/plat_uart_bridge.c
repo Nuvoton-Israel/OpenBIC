@@ -44,12 +44,16 @@ LOG_MODULE_REGISTER(uart_bridge, LOG_LEVEL_INF);
 
 #if OBMF_BRIDGE_COUNT == 0
 
+#ifdef CONFIG_USB_DEVICE_OBMF
 /* 'chosen' has no binding, so a mistyped property fails silently otherwise. */
 #warning "No 'openbic,obmf-serial-N' chosen entry; OBMF UART bridge disabled"
+#endif
 
 void plat_uart_bridge_init(void)
 {
-	LOG_WRN("No 'openbic,obmf-serial-N' chosen entry; bridge disabled");
+	if (IS_ENABLED(CONFIG_USB_DEVICE_OBMF)) {
+		LOG_WRN("No 'openbic,obmf-serial-N' chosen entry; bridge disabled");
+	}
 }
 
 #else /* OBMF_BRIDGE_COUNT > 0 */

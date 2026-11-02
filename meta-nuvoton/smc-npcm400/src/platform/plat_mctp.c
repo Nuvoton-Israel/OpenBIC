@@ -21,6 +21,8 @@
  */
 
 #include <zephyr/kernel.h>
+#include <zephyr/devicetree.h>
+#include <zephyr/linker/section_tags.h>
 #include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "mctp.h"
@@ -45,11 +47,20 @@ static uint8_t plat_eid = MCTP_DEFAULT_ENDPOINT;
 
 static mctp_port plat_mctp_port[] = {
 #ifdef ENABLE_MCTP_I3C
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c5_smq))
 	{
 		.conf.i3c_conf.addr = I3C_STATIC_ADDR_BMC,
 		.conf.i3c_conf.bus = I3C_BUS_TARGET_TO_BMC,
 		.medium_type = MCTP_MEDIUM_TYPE_TARGET_I3C,
 	},
+#endif
+#if DT_NODE_EXISTS(DT_NODELABEL(i3c6_smq))
+	{
+		.conf.i3c_conf.addr = I3C_STATIC_ADDR_BMC,
+		.conf.i3c_conf.bus = I3C_BUS_TARGET_TO_BMC_1,
+		.medium_type = MCTP_MEDIUM_TYPE_TARGET_I3C,
+	},
+#endif
 #endif
 #ifdef ENABLE_MCTP_USB
 	{
@@ -59,9 +70,19 @@ static mctp_port plat_mctp_port[] = {
 		.medium_type = MCTP_MEDIUM_TYPE_USB,
 	},
 #endif
+#ifdef ENABLE_MCTP_I2C
+	{
+		.conf.smbus_conf.addr = I2C_ADDR_BIC,
+		.conf.smbus_conf.bus = I2C_BUS_TARGET_TO_BMC,
+		.medium_type = MCTP_MEDIUM_TYPE_SMBUS,
+	},
+#endif
 };
 
 static const plat_mctp_route plat_mctp_route_tbl[] = {
+#ifdef ENABLE_MCTP_I2C
+	{ MCTP_EID_BMC_I2C, MCTP_MEDIUM_TYPE_SMBUS, I2C_BUS_TARGET_TO_BMC, I2C_ADDR_BMC },
+#endif
 #ifdef ENABLE_MCTP_I3C
 	{ MCTP_EID_BMC_I3C, MCTP_MEDIUM_TYPE_TARGET_I3C, I3C_BUS_TARGET_TO_BMC,
 	  I3C_STATIC_ADDR_BMC },
@@ -180,8 +201,62 @@ static uint8_t get_mctp_route_info(uint8_t dest_endpoint, void **mctp_inst,
 	return get_mctp_info(dest_endpoint, (mctp **)mctp_inst, ext_params);
 }
 
+/*
+ * EIDs assigned by the bus owner, kept in no-init RAM so they survive a warm
+ * reset (e.g. the self-activation after a PLDM firmware update). Without
+ * this every port comes back with the default EID, and the bus owner keeps
+ * addressing the old EID, which this endpoint then treats as bridge traffic
+ * and drops. A cold power-on leaves garbage here, so the magic and checksum
+ * fall back to the default EID.
+ */
+#define PLAT_EID_RETAIN_MAGIC 0x45494452 /* "EIDR" */
+
+static struct {
+	uint32_t magic;
+	uint8_t eid[ARRAY_SIZE(plat_mctp_port)];
+	uint8_t csum;
+} plat_retained_eid __noinit;
+
+static uint8_t plat_retained_eid_csum(void)
+{
+	uint8_t sum = 0;
+
+	for (uint8_t i = 0; i < ARRAY_SIZE(plat_retained_eid.eid); i++)
+		sum += plat_retained_eid.eid[i];
+	return (uint8_t)~sum;
+}
+
+static bool plat_retained_eid_valid(void)
+{
+	return plat_retained_eid.magic == PLAT_EID_RETAIN_MAGIC &&
+	       plat_retained_eid.csum == plat_retained_eid_csum();
+}
+
+static void plat_retained_eid_save(void)
+{
+	for (uint8_t i = 0; i < ARRAY_SIZE(plat_mctp_port); i++) {
+		mctp *inst = plat_mctp_port[i].mctp_inst;
+
+		plat_retained_eid.eid[i] = inst ? inst->endpoint : MCTP_DEFAULT_ENDPOINT;
+	}
+	plat_retained_eid.csum = plat_retained_eid_csum();
+	plat_retained_eid.magic = PLAT_EID_RETAIN_MAGIC;
+}
+
+static uint8_t plat_retained_eid_get(uint8_t index)
+{
+	uint8_t eid = plat_retained_eid.eid[index];
+
+	/* 0x00 (null) and 0xFF (broadcast) are not assignable EIDs */
+	if (eid == MCTP_NULL_EID || eid == 0xFF)
+		return MCTP_DEFAULT_ENDPOINT;
+	return eid;
+}
+
 void plat_mctp_init()
 {
+	bool restore_eid = plat_retained_eid_valid();
+
 	for (uint8_t i = 0; i < ARRAY_SIZE(plat_mctp_port); i++) {
 		mctp_port *p = plat_mctp_port + i;
 
@@ -189,6 +264,11 @@ void plat_mctp_init()
 		if (!p->mctp_inst) {
 			LOG_ERR("mctp_init failed!!");
 			continue;
+		}
+
+		if (restore_eid) {
+			p->mctp_inst->endpoint = plat_retained_eid_get(i);
+			LOG_INF("port %d: restored EID 0x%x", i, p->mctp_inst->endpoint);
 		}
 
 		uint8_t rc = mctp_set_medium_configure(p->mctp_inst, p->medium_type, p->conf);
@@ -219,6 +299,9 @@ void plat_update_mctp_routing_table(uint8_t eid)
 	LOG_WRN("update eid from 0x%x to 0x%x", plat_eid, eid);
 
 	plat_eid = eid;
+
+	/* Set Endpoint ID has already updated the receiving port's EID */
+	plat_retained_eid_save();
 }
 
 uint8_t plat_get_eid()

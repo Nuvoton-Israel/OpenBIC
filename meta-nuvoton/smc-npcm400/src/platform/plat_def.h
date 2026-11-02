@@ -20,8 +20,16 @@
 //#define TEST_I3C_TARGET_BIC
 
 #define BMC_USB_PORT "CDC_ACM_0"
-//#define ENABLE_MCTP_I3C
+#ifdef CONFIG_SMC_MCTP_I2C
+#define ENABLE_MCTP_I2C
+#endif
+#ifdef CONFIG_SMC_MCTP_I3C
+#define ENABLE_MCTP_I3C
+#endif
 #define ENABLE_MCTP_USB
+#ifdef CONFIG_SMC_PLDM_SENSOR
+#define ENABLE_PLDM_SENSOR
+#endif
 #define ENABLE_PLDM
 #define ENABLE_OEM_PLDM
 #define MCTP_I3C_PEC_ENABLE 1

@@ -57,6 +57,7 @@ void pal_post_init()
 	kcs_init();
 	edaf_npcm_init();
 	plat_led_init();
+#ifdef CONFIG_USB_DEVICE_OBMF
 	plat_obmf_init();
 	plat_i2c_target_passthrough_init();
 	if (!pal_load_obmf_smc_gpio_config()) {
@@ -72,10 +73,13 @@ void pal_post_init()
 		LOG_ERR("failed to initialize vw gpio");
 	}
 #endif
+#endif /* CONFIG_USB_DEVICE_OBMF */
 
 	gpio_set(FM_SMC_FW_READY, 1);
 
+#ifdef CONFIG_USB_DEVICE_OBMF
 	plat_uart_bridge_init();
+#endif
 }
 
 void pal_device_init()
