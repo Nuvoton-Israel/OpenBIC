@@ -316,6 +316,14 @@ uint8_t mctp_i3c_target_init(mctp *mctp_instance, mctp_medium_conf medium_conf)
 	mctp_instance->read_data = mctp_i3c_read_smq;
 	mctp_instance->write_data = mctp_i3c_write_smq;
 
+	/* Attach the message queue callbacks to the I3C target controller */
+	I3C_MSG i3c_msg = { .bus = medium_conf.i3c_conf.bus };
+	int ret = i3c_smq_register(&i3c_msg);
+	if (ret) {
+		LOG_ERR("Failed to register I3C SMQ on bus %u, %d", i3c_msg.bus, ret);
+		return MCTP_ERROR;
+	}
+
 	return MCTP_SUCCESS;
 }
 
