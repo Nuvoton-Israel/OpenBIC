@@ -6,6 +6,7 @@
 
 		/* UARTs bridged to OBMF Serial channel 0 / 1 */
 		openbic,obmf-serial-0 = &uart2;
+		openbic,obmf-serial-1 = &uart3;
 	};
 };
 
@@ -15,6 +16,14 @@
 
 	/*EPSI UARTB to CR_UART2*/
 	ext-loopback;
+};
+
+/* CR_UART3 (GPIOC0/C1) is wired to the downstream SMC2 console */
+&uart3 {
+	status = "okay";
+	current-speed = <115200>;
+	pinctrl-0 = <&cr_uart3_sin_sout_gpioc0_c1>;
+	pinctrl-names = "default";
 };
 
 &twd {
