@@ -85,7 +85,7 @@
 
 /*
  * OBMF I3C controller channels. hal_i3c maps bus N to the node label i3c(N+1),
- * so I3C_BUS_CONTROLLER_TO_HUB (4) is i3c5 and I3C_BUS_CONTROLLER_TO_HUB_1 (5)
+ * so I3C_BUS4_CONTROLLER_TO_OBMF (4) is i3c5 and I3C_BUS5_CONTROLLER_TO_OBMF (5)
  * is i3c6. A BCR with the controller-capable role is required, otherwise the
  * driver leaves the controller disabled.
  */
