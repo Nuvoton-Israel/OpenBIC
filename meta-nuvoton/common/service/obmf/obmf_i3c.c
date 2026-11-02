@@ -657,8 +657,18 @@ static void handle_daa(uint8_t channel, uint8_t bus,
 		}
 	}
 
+	/* A target may still be requesting an IBI that can no longer be
+	 * served (its descriptor was just detached, or the BMC re-runs DAA
+	 * in the middle of a transfer). Drain it and bring the controller
+	 * back to IDLE, otherwise RSTDAA and ENTDAA both time out.
+	 */
+	int ret = i3c_recover_bus(master);
+	if (ret != 0) {
+		LOG_WRN("I3C CH%d: bus recovery before DAA returned %d", channel, ret);
+	}
+
 	/* Step 1: RSTDAA - release all previously assigned dynamic addresses. */
-	int ret = i3c_bus_rstdaa_all(master);
+	ret = i3c_bus_rstdaa_all(master);
 	if (ret != 0) {
 		LOG_DBG("I3C CH%d: RSTDAA failed (ret=%d), continuing", channel, ret);
 	}
