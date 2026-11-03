@@ -17,6 +17,7 @@
 #include "plat_sgpio.h"
 #include <zephyr/kernel.h>
 #include <zephyr/logging/log.h>
+#include <zephyr/sys/atomic.h>
 #include <stdio.h>
 
 #include "obmf.h"
@@ -44,11 +45,42 @@ static const char *sgpio_dev_names[SGPIO_MAX_PORTS] = {
  * input with interrupts disabled until a platform needs them.
  */
 
+#define SGPIO_OUTPUT_PINS 64
+
+/*
+ * The SGPIO driver can only read the serial input shift register, so an
+ * output pin cannot be read back from hardware. Remember the level last
+ * driven on each output pin instead. All outputs start low.
+ */
+static ATOMIC_DEFINE(sgpio_out_level, 2 * SGPIO_OUTPUT_PINS);
+
+static int sgpio_read_level(uint8_t group, uint16_t pin)
+{
+	if (pin < SGPIO_OUTPUT_PINS) {
+		return atomic_test_bit(sgpio_out_level,
+				       group * SGPIO_OUTPUT_PINS + pin);
+	}
+
+	return sgpio_get_by_group(group, pin);
+}
+
+static void sgpio_write_level(uint8_t group, uint16_t pin, bool high)
+{
+	if (sgpio_set_by_group(group, pin, high ? 1 : 0) < 0) {
+		return;
+	}
+
+	if (pin < SGPIO_OUTPUT_PINS) {
+		atomic_set_bit_to(sgpio_out_level,
+				  group * SGPIO_OUTPUT_PINS + pin, high);
+	}
+}
+
 static uint8_t obmf_sgpio_get_cb(uint16_t index, void *ctx, uint8_t channel)
 {
 	ARG_UNUSED(ctx);
 	uint8_t group = (channel == OBMF_ICP_SGPIO0_CHANNEL) ? SGPIO_GROUP0 : SGPIO_GROUP1;
-	int val = sgpio_get_by_group(group, index);
+	int val = sgpio_read_level(group, index);
 
 	if (val < 0) {
 		return OBMF_GPIO_VALUE_HIGH;
@@ -70,13 +102,13 @@ static uint8_t obmf_sgpio1_get_cb(uint16_t index, void *ctx)
 static void obmf_sgpio0_set_cb(uint16_t index, uint8_t value, void *ctx)
 {
 	ARG_UNUSED(ctx);
-	sgpio_set_by_group(SGPIO_GROUP0, index, (value == OBMF_GPIO_VALUE_HIGH) ? 1 : 0);
+	sgpio_write_level(SGPIO_GROUP0, index, value == OBMF_GPIO_VALUE_HIGH);
 }
 
 static void obmf_sgpio1_set_cb(uint16_t index, uint8_t value, void *ctx)
 {
 	ARG_UNUSED(ctx);
-	sgpio_set_by_group(SGPIO_GROUP1, index, (value == OBMF_GPIO_VALUE_HIGH) ? 1 : 0);
+	sgpio_write_level(SGPIO_GROUP1, index, value == OBMF_GPIO_VALUE_HIGH);
 }
 
 static void plat_sgpio_obmf_notify_cb(uint8_t sgpio_group, uint8_t gpio_value, uint8_t gpio_index)
