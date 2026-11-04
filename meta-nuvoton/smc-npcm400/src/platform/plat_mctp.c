@@ -23,6 +23,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/linker/section_tags.h>
+#include <zephyr/linker/devicetree_regions.h>
 #include <zephyr/logging/log.h>
 #include "libutil.h"
 #include "mctp.h"
@@ -208,14 +209,25 @@ static uint8_t get_mctp_route_info(uint8_t dest_endpoint, void **mctp_inst,
  * addressing the old EID, which this endpoint then treats as bridge traffic
  * and drops. A cold power-on leaves garbage here, so the magic and checksum
  * fall back to the default EID.
+ *
+ * The block lives in the "retained_ram" devicetree region at a fixed address,
+ * so it is still found after an update to a different build. In .noinit its
+ * address moves with the image size, and the first boot of a new image would
+ * lose the EIDs.
  */
 #define PLAT_EID_RETAIN_MAGIC 0x45494452 /* "EIDR" */
+
+#if DT_NODE_EXISTS(DT_NODELABEL(retained_ram))
+#define PLAT_EID_RETAIN_SECTION Z_GENERIC_SECTION(LINKER_DT_NODE_REGION_NAME(DT_NODELABEL(retained_ram)))
+#else
+#define PLAT_EID_RETAIN_SECTION __noinit
+#endif
 
 static struct {
 	uint32_t magic;
 	uint8_t eid[ARRAY_SIZE(plat_mctp_port)];
 	uint8_t csum;
-} plat_retained_eid __noinit;
+} plat_retained_eid PLAT_EID_RETAIN_SECTION;
 
 static uint8_t plat_retained_eid_csum(void)
 {

@@ -8,6 +8,25 @@
 		openbic,obmf-serial-0 = &uart2;
 		openbic,obmf-serial-1 = &uart3;
 	};
+
+	/*
+	 * 1 KiB of Data RAM kept out of the image and the heap. Data placed
+	 * here (e.g. the MCTP EIDs) is at the same address in every build, so
+	 * it survives a reset into a different firmware image. The boot ROM
+	 * overwrites the top of Code RAM (0x100bfa00-0x100c0bff) and parts of
+	 * Data RAM (around 0x100c1400 and from 0x100c5c00) on every reset, so
+	 * the region sits in the untouched middle of Data RAM.
+	 */
+	retained_ram: memory@100c3000 {
+		compatible = "zephyr,memory-region", "mmio-sram";
+		reg = <0x100c3000 0x400>;
+		zephyr,memory-region = "RETAINED_RAM";
+	};
+};
+
+/* Code RAM and the Data RAM below the retained region */
+&sram0 {
+	reg = <0x10008000 0xbb000>;
 };
 
 &uart2 {
