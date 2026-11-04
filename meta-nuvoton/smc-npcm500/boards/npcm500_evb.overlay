@@ -166,6 +166,7 @@
 	maximum-speed = "high-speed";
 	cdc_acm_uart0 {
 		compatible = "zephyr,cdc-acm-uart";
+		status = "disabled";
 	};
 };
 
