@@ -183,7 +183,7 @@ BMC 帳密不是 `root` / `0penBmc` 的話，加 `-u 帳號 -p 密碼`。
 ./obmf-test.sh -b 192.168.11.2 check
 ```
 
-正常的樣子（每行都是 OK，最後是 PASS）：
+正常的樣子（每行都是 OK，最後是 PASS；ch19 顯示 `WARN` 也算正常）：
 
 ```
 OK   ch3     IPMI (host KCS)             /dev/ipmi-obmf1-3
@@ -215,7 +215,8 @@ RESULT check PASS
 | ch10-13 | 4 條借來的 I2C bus | 同上 |
 | ch14-15 | 跟 SMC2 講 MCTP 的 I2C 網卡 | 同上 |
 | ch2 / ch16 | 兩個 UART console 服務有跑起來；ch16 就是 SMC2 的 console | SMC2 有沒有開機 |
-| ch18 / ch19 | 兩條 I3C bus（只有 18 有接 SMC2，19 是空的，存在就對） | SMC1 |
+| ch18 | 接 SMC2 的 I3C bus | SMC1 |
+| ch19 | 空的 I3C bus（沒接東西，可能沒有 pull-up，初始化有時會失敗）。失敗時顯示 `WARN`，不算 FAIL，更新測試也不會等它回來 | 不用處理 |
 | eid-usb | BMC 透過 USB 找得到 SMC1 | SMC1 |
 | eid-i2c / eid-i3c | BMC 透過 I2C / I3C 找得到 SMC2 | SMC2 有沒有開機、線有沒有接好 |
 | fw-obj | BMC 上 3 個韌體物件（SMC1-USB、SMC2-I2C、SMC2-I3C）名字都正確，不是 `PLDM_Device_...` 這種預設名 | 在 BMC 上 `systemctl restart pldmd`，等 30 秒再跑；常常出現就回報 |

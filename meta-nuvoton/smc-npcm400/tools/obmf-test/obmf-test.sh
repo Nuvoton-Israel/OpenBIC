@@ -21,6 +21,8 @@ BMC_USER=root
 BMC_PASS=0penBmc
 SMC1_FW=""
 SMC2_FW=""
+SMC1_USB=""
+OBMF_N=""
 RECOVER_S=240	# how long the devices get to come back after an update
 UPDATE_S=900	# how long one update may take
 MAX_CONSEC_FAIL=5
@@ -79,8 +81,10 @@ read -r -d '' REMOTE_LIB <<'EOF'
 IF_USB=mctpusb0		# MCTP over USB to SMC1
 IF_I2C=mctpi2c27	# MCTP over OBMF I2C target channel to SMC2
 IF_I3C=mctpi3c0		# MCTP over OBMF I3C controller channel to SMC2
-SMC1_USB=1-1.2		# USB port SMC1 is plugged into
-SMC2_TTY=ttyOBMF1_1	# OBMF serial channel wired to the SMC2 console
+# SMC1_USB (USB port SMC1 is plugged into) and N (OBMF instance number)
+# are detected after login: vr-interposer-npcm845 is 1-1.2 / 1, the
+# NPCM845 EVB is 1-1 / 0.
+SMC2_TTY=ttyOBMF${N}_1	# OBMF serial channel wired to the SMC2 console
 
 # EID behind an MCTP interface that answers PLDM GetTID like the SMC (TID 134)
 smc_eid() {
@@ -95,19 +99,23 @@ getobj() {
 }
 npid() { systemctl show pldmd -p MainPID --value; }
 devnum() { cat /sys/bus/usb/devices/$SMC1_USB/devnum 2>/dev/null; }
-# One line per item: OK|FAIL <name> <what it is>
+# One line per item: OK|FAIL|WARN <name> <what it is>. WARN marks an item
+# that nothing depends on, so it never counts as missing.
 report() {
 	r() { if eval "$2"; then echo "OK   $1"; else echo "FAIL $1"; fi; }
-	r "ch3     IPMI (host KCS)             /dev/ipmi-obmf1-3" "[ -e /dev/ipmi-obmf1-3 ]"
+	w() { if eval "$2"; then echo "OK   $1"; else echo "WARN $1"; fi; }
+	r "ch3     IPMI (host KCS)             /dev/ipmi-obmf$N-3" "[ -e /dev/ipmi-obmf$N-3 ]"
 	r "ch4+17  memory device + SPI flash   /proc/mtd" "[ \$(grep -cE 'npcm-(espi|spi)-flash' /proc/mtd) = 2 ]"
-	r "ch5-8   GPIO (4 gpiochips)          gpiodetect" "[ \$(gpiodetect 2>/dev/null | grep -c obmf1-gpio-ch) = 4 ]"
-	r "ch9     I/O port (POST code)        /dev/obmf1-io-9" "[ -e /dev/obmf1-io-9 ]"
-	r "ch10-13 I2C controllers (4 buses)   i2cdetect -l" "[ \$(i2cdetect -l | grep -c 'OBMF1 I2C ch1[0-3]') = 4 ]"
+	r "ch5-8   GPIO (4 gpiochips)          gpiodetect" "[ \$(gpiodetect 2>/dev/null | grep -c obmf$N-gpio-ch) = 4 ]"
+	r "ch9     I/O port (POST code)        /dev/obmf$N-io-9" "[ -e /dev/obmf$N-io-9 ]"
+	r "ch10-13 I2C controllers (4 buses)   i2cdetect -l" "[ \$(i2cdetect -l | grep -c 'OBMF$N I2C ch1[0-3]') = 4 ]"
 	r "ch14-15 I2C targets (MCTP)          mctpi2c27/28" "[ -e /sys/class/net/mctpi2c27 ] && [ -e /sys/class/net/mctpi2c28 ]"
-	r "ch2     serial 0 console            ttyOBMF1_0" "[ -e /dev/ttyOBMF1_0 ] && systemctl -q is-active obmc-console@ttyOBMF1_0"
-	r "ch16    serial 1 = SMC2 console     ttyOBMF1_1 (SSH port 2231)" "[ -e /dev/ttyOBMF1_1 ] && systemctl -q is-active obmc-console@ttyOBMF1_1"
+	r "ch2     serial 0 console            ttyOBMF${N}_0" "[ -e /dev/ttyOBMF${N}_0 ] && systemctl -q is-active obmc-console@ttyOBMF${N}_0"
+	r "ch16    serial 1 = SMC2 console     $SMC2_TTY (SSH port 2231)" "[ -e /dev/$SMC2_TTY ] && systemctl -q is-active obmc-console@$SMC2_TTY"
 	r "ch18    I3C bus to SMC2             i3c-0" "[ -e /sys/bus/i3c/devices/i3c-0 ]"
-	r "ch19    I3C bus (nothing attached)  i3c-1" "[ -e /sys/bus/i3c/devices/i3c-1 ]"
+	# Nothing is wired to ch19; without a target and pull-ups its bus init
+	# can fail, so it must not hold up the wait for the devices to come back
+	w "ch19    I3C bus (nothing attached)  i3c-1" "[ -e /sys/bus/i3c/devices/i3c-1 ]"
 	r "eid-usb SMC1 over USB               EID $(smc_eid $IF_USB)" "[ -n \"\$(smc_eid $IF_USB)\" ]"
 	r "eid-i2c SMC2 over OBMF I2C          EID $(smc_eid $IF_I2C)" "[ -n \"\$(smc_eid $IF_I2C)\" ]"
 	r "eid-i3c SMC2 over OBMF I3C          EID $(smc_eid $IF_I3C)" "[ -n \"\$(smc_eid $IF_I3C)\" ]"
@@ -139,7 +147,7 @@ EOF
 rsh() {
 	local n rc
 	for n in 1 2 3 4 5 6; do
-		{ printf '%s\n' "$REMOTE_LIB"; printf '%s\n' "$*"; } |
+		{ printf 'SMC1_USB=%s N=%s\n' "$SMC1_USB" "$OBMF_N"; printf '%s\n' "$REMOTE_LIB"; printf '%s\n' "$*"; } |
 			sshpass -p "$BMC_PASS" ssh "${SSH_OPTS[@]}" "$BMC_USER@$BMC" sh -s
 		rc=$?
 		[ $rc -ne 255 ] && return $rc
@@ -152,9 +160,24 @@ ts() { date '+%F %T'; }
 mkdir -p "$HERE/logs"
 LOG="$HERE/logs/$(date +%Y%m%d-%H%M%S)-$CMD.log"
 exec > >(tee -a "$LOG") 2>&1
+TEE_PID=$!
+# Let tee print the last lines before the shell prompt comes back
+trap 'ssh "${SSH_OPTS[@]}" -O exit "$BMC_USER@$BMC" 2>/dev/null; exec >&- 2>&-; wait $TEE_PID' EXIT
 
 echo "$(ts) BMC $BMC, command $CMD, log $LOG"
 rsh 'true' || { echo "Cannot log in to $BMC_USER@$BMC. Check the IP and password."; exit 1; }
+# The obmf driver binds interface <port>:1.1 of SMC1; the tty name carries N.
+read -r SMC1_USB OBMF_N < <(rsh 'p=$(ls -d /sys/bus/usb/drivers/obmf/*:1.* 2>/dev/null | head -1); p=${p##*/}
+	if [ -z "$p" ]; then
+		# Not bound (e.g. an older SMC1 image): PLDM over MCTP-USB still works
+		p=$(grep -l "NPCM400 USBD" /sys/bus/usb/devices/*/product 2>/dev/null | head -1)
+		p=${p%/product}
+	fi
+	p=${p##*/}
+	echo "${p%%:*} $(ls /dev | sed -n "s/^ttyOBMF\([0-9]*\)_0\$/\1/p" | head -1)"')
+[ -n "$SMC1_USB" ] || { echo "No SMC1 USB device on $BMC (SMC1 not enumerated?)"; exit 1; }
+[ -n "$OBMF_N" ] || { echo "$(ts) OBMF not bound; using SMC1 port $SMC1_USB, instance 0"; OBMF_N=0; }
+echo "$(ts) SMC1 on USB port $SMC1_USB, OBMF instance $OBMF_N"
 
 if [ "$CMD" = check ]; then
 	rsh report
@@ -228,7 +251,9 @@ for i in $(seq "$COUNT"); do
 	T2=$(date +%s)
 
 	# Check that the right SMC rebooted, and only that one
-	UP=$(rsh smc2_up); RB=ok
+	# The console can drop a reply right after SMC2 boots; ask up to 3 times
+	for n in 1 2 3; do UP=$(rsh smc2_up); [ -n "$UP" ] && break; done
+	RB=ok
 	[ -z "$UP" ] && RB=smc2_console_no_reply
 	if [ $CMD = usb ]; then
 		[ "$(rsh devnum)" = "$D0" ] && RB=smc1_not_rebooted
