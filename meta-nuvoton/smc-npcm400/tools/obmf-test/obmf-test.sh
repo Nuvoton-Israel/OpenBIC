@@ -126,7 +126,9 @@ missing() { report | grep '^FAIL' | awk '{print $2}' | tr '\n' ' '; }
 # SMC2 uptime in seconds, asked over its console on the OBMF serial channel
 smc2_up() {
 	L=/var/log/obmc-console-${SMC2_TTY#tty}.log; N=$(wc -c <$L 2>/dev/null || echo 0)
-	(sleep 0.5; echo "kernel uptime"; sleep 2) | obmc-console-client -i $SMC2_TTY >/dev/null 2>&1 &
+	# End the line with CR like a terminal: after an LF the Zephyr shell
+	# ignores CR, so Enter would do nothing on the SSH console (port 2231)
+	(sleep 0.5; printf 'kernel uptime\r'; sleep 2) | obmc-console-client -i $SMC2_TTY >/dev/null 2>&1 &
 	sleep 4
 	tail -c +$((N+1)) $L 2>/dev/null | sed -n 's/.*Uptime: \([0-9]*\) ms.*/\1/p' | tail -1 | awk '{print int($1/1000)}'
 }
