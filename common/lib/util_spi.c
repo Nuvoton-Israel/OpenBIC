@@ -93,8 +93,13 @@ static struct {
 
 #if defined(CONFIG_FLASH_NPCM_FIU_QSPI)
 	[DEVSPI_FMC_CS0] = { "mcp_flash", true },
+#if defined(CONFIG_SOC_SERIES_NPCM5)
+	[DEVSPI_SPI1_CS0] = { "backup_flash@0", false },
+	[DEVSPI_SPI1_CS1] = { "shd_flash@1", false },
+#else
 	[DEVSPI_SPI1_CS0] = { "w25q256jv@0", false },
 	[DEVSPI_SPI1_CS1] = { "w25q256jv@1", false },
+#endif
 #endif /* defined(CONFIG_FLASH_NPCM_FIU_QSPI) */
 
 #if defined(CONFIG_SPI_NPCM_SPIP)
