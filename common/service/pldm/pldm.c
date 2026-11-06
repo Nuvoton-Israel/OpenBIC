@@ -176,6 +176,28 @@ static void pldm_read_timeout_handler(void *args)
 	k_msgq_put(msgq, &status, K_NO_WAIT);
 }
 
+/* Drop any request still waiting with these callback args before they are freed */
+static void pldm_cancel_wait(void *cb_args)
+{
+	sys_snode_t *node;
+	sys_snode_t *s_node;
+	sys_snode_t *pre_node = NULL;
+
+	k_mutex_lock(&wait_recv_resp_mutex, K_FOREVER);
+	SYS_SLIST_FOR_EACH_NODE_SAFE (&wait_recv_resp_list, node, s_node) {
+		wait_msg *p = (wait_msg *)node;
+
+		if (p->msg.recv_resp_cb_args == cb_args) {
+			sys_slist_remove(&wait_recv_resp_list, pre_node, node);
+			unregister_instid(p->mctp_inst, p->msg.hdr.inst_id);
+			free(p);
+		} else {
+			pre_node = node;
+		}
+	}
+	k_mutex_unlock(&wait_recv_resp_mutex);
+}
+
 /*
  * The return value is the read length from PLDM device
  */
@@ -188,20 +210,24 @@ uint16_t mctp_pldm_read(void *mctp_p, pldm_msg *msg, uint8_t *rbuf, uint16_t rbu
 	if (!rbuf_len)
 		return 0;
 
-	uint8_t event_msgq_buffer[1];
-	struct k_msgq *event_msgq_p = (struct k_msgq *)malloc(sizeof(struct k_msgq));
-	if (!event_msgq_p) {
+	/* The msgq and its buffer must outlive this stack frame if a late callback fires */
+	struct pldm_read_event {
+		struct k_msgq msgq;
+		uint8_t buffer[1];
+	} *event_p = (struct pldm_read_event *)malloc(sizeof(*event_p));
+	if (!event_p) {
 		LOG_WRN("Failed to allocate event_msgq_p");
 		return 0;
 	}
+	struct k_msgq *event_msgq_p = &event_p->msgq;
 	uint16_t ret_len = 0;
 	uint8_t max_retry = 0;
 
-	k_msgq_init(event_msgq_p, event_msgq_buffer, sizeof(uint8_t), 1);
+	k_msgq_init(event_msgq_p, event_p->buffer, sizeof(uint8_t), 1);
 
 	pldm_recv_resp_arg *recv_arg_p = (pldm_recv_resp_arg *)malloc(sizeof(pldm_recv_resp_arg));
 	if (!recv_arg_p) {
-		SAFE_FREE(event_msgq_p);
+		SAFE_FREE(event_p);
 		LOG_WRN("Failed to allocate recv_arg_p");
 		return 0;
 	}
@@ -228,6 +254,7 @@ uint16_t mctp_pldm_read(void *mctp_p, pldm_msg *msg, uint8_t *rbuf, uint16_t rbu
 
 	for (uint8_t retry_count = 0; retry_count < max_retry; retry_count++) {
 		uint8_t event = 0;
+		k_msgq_purge(event_msgq_p);
 		if (mctp_pldm_send_msg(mctp_p, msg) == PLDM_ERROR) {
 #ifdef PLDM_SEND_FAIL_DELAY_MS
 			k_msleep(PLDM_SEND_FAIL_DELAY_MS);
@@ -241,13 +268,15 @@ uint16_t mctp_pldm_read(void *mctp_p, pldm_msg *msg, uint8_t *rbuf, uint16_t rbu
 		}
 		if (event == PLDM_READ_EVENT_SUCCESS) {
 			ret_len = recv_arg_p->return_len;
-			SAFE_FREE(recv_arg_p);
-			SAFE_FREE(event_msgq_p);
-			return ret_len;
+			break;
 		}
 	}
-	SAFE_FREE(event_msgq_p);
+	pldm_cancel_wait(recv_arg_p);
+	SAFE_FREE(event_p);
 	SAFE_FREE(recv_arg_p);
+	if (ret_len)
+		return ret_len;
+
 	LOG_ERR("Retry reach max!, pldm msg max retry: %d", PLDM_MSG_MAX_RETRY);
 	return 0;
 }
@@ -277,7 +306,6 @@ static uint8_t pldm_msg_timeout_check(sys_slist_t *list, struct k_mutex *mutex)
 
 			if (unregister_instid(p->mctp_inst, p->msg.hdr.inst_id) == false) {
 				LOG_ERR("Unregister failed!");
-				return PLDM_ERROR;
 			}
 
 			if (p->msg.timeout_cb_fn)
@@ -453,7 +481,10 @@ uint8_t mctp_pldm_send_msg(void *mctp_p, pldm_msg *msg)
 	*/
 
 	if (msg->hdr.rq) {
-		if (register_instid(mctp_p, &get_inst_id) == false) {
+		k_mutex_lock(&wait_recv_resp_mutex, K_FOREVER);
+		bool registered = register_instid(mctp_p, &get_inst_id);
+		k_mutex_unlock(&wait_recv_resp_mutex);
+		if (!registered) {
 			LOG_ERR("Register failed!");
 			return PLDM_ERROR;
 		}
@@ -500,8 +531,16 @@ uint8_t mctp_pldm_send_msg(void *mctp_p, pldm_msg *msg)
 			k_mutex_lock(&wait_recv_resp_mutex, K_FOREVER);
 			bool removed = sys_slist_find_and_remove(&wait_recv_resp_list, &p->node);
 			k_mutex_unlock(&wait_recv_resp_mutex);
-			if (removed)
-				SAFE_FREE(p);
+			if (!removed) {
+				/*
+				 * The response (or timeout) already consumed the request
+				 * and released its instance id, so it did reach the
+				 * peer; the callback has run or is about to.
+				 */
+				LOG_WRN("request already completed, ignore send error");
+				return PLDM_SUCCESS;
+			}
+			SAFE_FREE(p);
 		}
 
 		goto error;
@@ -511,9 +550,11 @@ uint8_t mctp_pldm_send_msg(void *mctp_p, pldm_msg *msg)
 
 error:
 	if (msg->hdr.rq) {
+		k_mutex_lock(&wait_recv_resp_mutex, K_FOREVER);
 		if (unregister_instid(mctp_p, get_inst_id) == false) {
 			LOG_ERR("Unregister failed!");
 		}
+		k_mutex_unlock(&wait_recv_resp_mutex);
 	}
 
 	return PLDM_ERROR;
