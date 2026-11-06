@@ -32,6 +32,7 @@ LOG_MODULE_DECLARE(obmf);
 
 /* ── Symbols exported from hal_i3c.c (same pattern as plat_i3c.c) ──────── */
 extern const struct device *dev_i3c[I3C_MAX_NUM];
+static void obmf_i3c_ibi_attach_bus(uint8_t bus);
 extern struct k_mutex mutex_dev[I3C_MAX_NUM];
 
 /* ── Physical bus binding ───────────────────────────────────────────────── */
@@ -700,6 +701,9 @@ static void handle_daa(uint8_t channel, uint8_t bus,
 	if (ret == -EBADMSG) {
 		ret = 0;
 	}
+	if (ret == 0) {
+		obmf_i3c_ibi_attach_bus(bus);
+	}
 	/* If neither the RSTDAA broadcast nor ENTDAA completed, the controller
 	 * never got the bus at all (nothing wired, no pull-ups or an unpowered
 	 * pin supply). Report an empty bus so the channel still registers on
@@ -860,17 +864,32 @@ static void handle_set_associated_i2c(uint8_t channel, uint16_t i2c_chan,
 #define OBMF_I3C_IBI_BUF_SIZE   64
 #endif
 
+/* IBIs that arrive while an earlier notification is still being sent */
+#define OBMF_I3C_IBI_QUEUE_DEPTH  4
+/* Keep below the 1000 ms the target holds a staged read for the BMC */
+#define OBMF_I3C_IBI_SEND_TIMEOUT_MS  500
+
+struct obmf_ibi_event {
+	uint8_t addr;
+	uint8_t len;
+	uint8_t buf[OBMF_I3C_IBI_BUF_SIZE];
+};
+
 struct obmf_ibi_ctx {
 	struct i3c_device_desc   *desc;
 	struct k_work             work;
-	uint8_t                   ibi_buf[OBMF_I3C_IBI_BUF_SIZE];
-	uint8_t                   ibi_len;
+	struct k_msgq             evq;
+	char __aligned(4)         evq_buf[OBMF_I3C_IBI_QUEUE_DEPTH *
+					  sizeof(struct obmf_ibi_event)];
 	uint64_t                  pid;
 	uint8_t                   bus;
 	bool                      active;
 };
 
 static struct obmf_ibi_ctx g_ibi_ctx[OBMF_I3C_IBI_MAX_DEVS];
+static void ibi_worker(struct k_work *work);
+static int obmf_i3c_ibi_cb(struct i3c_device_desc *target,
+			   struct i3c_ibi_payload *payload);
 
 static struct obmf_ibi_ctx *ibi_ctx_find(struct i3c_device_desc *desc)
 {
@@ -901,58 +920,114 @@ static struct obmf_ibi_ctx *ibi_ctx_find_pid(uint8_t bus, uint64_t pid)
 static struct obmf_ibi_ctx *ibi_ctx_alloc(struct i3c_device_desc *desc, uint8_t bus)
 {
 	for (int i = 0; i < OBMF_I3C_IBI_MAX_DEVS; i++) {
-		if (!g_ibi_ctx[i].active) {
-			memset(&g_ibi_ctx[i], 0, sizeof(g_ibi_ctx[i]));
-			g_ibi_ctx[i].desc   = desc;
-			g_ibi_ctx[i].pid    = desc->pid;
-			g_ibi_ctx[i].bus    = bus;
-			g_ibi_ctx[i].active = true;
-			return &g_ibi_ctx[i];
+		struct obmf_ibi_ctx *ctx = &g_ibi_ctx[i];
+
+		if (ctx->active) {
+			continue;
 		}
+		/* Slots are never released, so the work and queue are set up once */
+		if (!ctx->evq.buffer_start) {
+			k_work_init(&ctx->work, ibi_worker);
+			k_msgq_init(&ctx->evq, ctx->evq_buf,
+				    sizeof(struct obmf_ibi_event),
+				    OBMF_I3C_IBI_QUEUE_DEPTH);
+		}
+		ctx->desc   = desc;
+		ctx->pid    = desc->pid;
+		ctx->bus    = bus;
+		ctx->active = true;
+		return ctx;
 	}
 	return NULL;
+}
+
+static int i3c_bus_of_dev(const struct device *ctrl)
+{
+	for (int i = 0; i < I3C_MAX_NUM; i++) {
+		if (dev_i3c[i] && dev_i3c[i] == ctrl) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+/* Find (or create) the context of a target, following descriptor changes */
+static struct obmf_ibi_ctx *ibi_ctx_get(struct i3c_device_desc *target)
+{
+	struct obmf_ibi_ctx *ctx = ibi_ctx_find(target);
+	int bus;
+
+	if (ctx || !target) {
+		return ctx;
+	}
+
+	bus = i3c_bus_of_dev(target->bus);
+	if (bus < 0) {
+		return NULL;
+	}
+
+	ctx = ibi_ctx_find_pid(bus, target->pid);
+	if (ctx) {
+		ctx->desc = target;
+		return ctx;
+	}
+	return ibi_ctx_alloc(target, bus);
+}
+
+/*
+ * Hook every attached target to the OBMF IBI callback right after ENTDAA,
+ * before the GETPID/GETBCR/... commands of the DO_DAA handler run. Each of
+ * those can win an IBI that the target raised as soon as it got its address;
+ * without a callback the IBI would be acknowledged on the bus and dropped,
+ * and the target's staged response would never be read.
+ */
+static void obmf_i3c_ibi_attach_bus(uint8_t bus)
+{
+	struct i3c_device_desc *desc;
+
+	I3C_BUS_FOR_EACH_I3CDEV(dev_i3c[bus], desc) {
+		if (desc->dynamic_addr && i3c_device_is_ibi_capable(desc) &&
+		    ibi_ctx_get(desc)) {
+			desc->ibi_cb = obmf_i3c_ibi_cb;
+		}
+	}
 }
 
 /**
  * @brief v3.7 IBI callback (struct i3c_device_desc::ibi_cb).
  *
- * v3.7 collapses this into a single static callback field
- * (i3c_target_ibi_cb_t) that is invoked with the payload already filled in;
- * a 0 return ACKs the IBI, a negative errno NACKs it. Because this may run
- * from IRQ/driver context, we only copy the (small, already-bounded)
- * payload into our own context buffer here and defer all further
- * processing (malloc, obmf_send_request(), etc.) to the k_work handler,
- * exactly like the v2.6 ibi_write_done() -> ibi_worker() hand-off.
+ * Runs on the I3C IBI workqueue after the controller has already
+ * acknowledged the IBI and read its payload, so the IBI must not be lost
+ * here: queue it and let the worker forward it to the BMC.
  */
 static int obmf_i3c_ibi_cb(struct i3c_device_desc *target,
 			   struct i3c_ibi_payload *payload)
 {
-	struct obmf_ibi_ctx *ctx = ibi_ctx_find(target);
+	struct obmf_ibi_ctx *ctx = ibi_ctx_get(target);
+	struct obmf_ibi_event ev = { 0 };
 
 	if (!ctx) {
-		LOG_WRN("I3C IBI: no context registered for dev@%02x",
+		LOG_ERR("I3C IBI: no context for dev@%02x, IBI dropped",
 			target ? target->dynamic_addr : 0xFF);
-		return -ENODEV; /* NACK: not expecting an IBI from this device */
+		return -ENODEV;
 	}
 
-	uint8_t len = payload ? payload->payload_len : 0;
+	ev.addr = target->dynamic_addr;
+	ev.len = payload ? MIN(payload->payload_len, sizeof(ev.buf)) : 0;
+	if (ev.len) {
+		memcpy(ev.buf, payload->payload, ev.len);
+	}
 
-	if (len > sizeof(ctx->ibi_buf)) {
-		len = sizeof(ctx->ibi_buf);
+	if (k_msgq_put(&ctx->evq, &ev, K_NO_WAIT) != 0) {
+		LOG_ERR("I3C IBI: queue full, IBI from dev@%02x dropped", ev.addr);
 	}
-	if (len > 0 && payload) {
-		memcpy(ctx->ibi_buf, payload->payload, len);
-	}
-	ctx->ibi_len = len;
 
 	k_work_submit(&ctx->work);
-	return 0; /* ACK */
+	return 0;
 }
 
-static void ibi_worker(struct k_work *work)
+static void ibi_send(uint8_t channel, const struct obmf_ibi_event *ev)
 {
-	struct obmf_ibi_ctx *ctx = CONTAINER_OF(work, struct obmf_ibi_ctx, work);
-
 	/*
 	 * Forward the raw IBI payload to the BMC. The SMC does not interpret
 	 * the MDB or perform any private read on its own - that is the BMC's
@@ -970,10 +1045,10 @@ static void ibi_worker(struct k_work *work)
 	 *     Bytes 4-5 parameter_3 = pending_read = 0  (SMC does not read)
 	 *   Bytes 6..   payload_data: raw IBI bytes (MDB first, then data bytes)
 	 */
-	uint16_t ibi_len  = (uint16_t)ctx->ibi_len;
-	uint32_t body_len = OBMF_I3C_REQ_HDR_SIZE + ibi_len;
-	uint32_t total_len = OBMF_HEADER_SIZE + body_len;
+	uint32_t total_len = OBMF_HEADER_SIZE + OBMF_I3C_REQ_HDR_SIZE + ev->len;
 	uint8_t *tx_buf = (uint8_t *)malloc(total_len);
+	int64_t start = k_uptime_get();
+	int rc;
 
 	if (!tx_buf) {
 		LOG_ERR("I3C IBI: failed to allocate notify buffer");
@@ -984,41 +1059,52 @@ static void ibi_worker(struct k_work *work)
 	obmf_i3c_request_hdr_t *req =
 		(obmf_i3c_request_hdr_t *)(tx_buf + OBMF_HEADER_SIZE);
 	req->command     = OBMF_I3C_EVT_IBI_NOTIFICATION;
-	req->parameter_1 = ctx->desc->dynamic_addr;
-	req->parameter_2 = ibi_len; /* payload_len: IBI bytes (MDB + data) */
+	req->parameter_1 = ev->addr;
+	req->parameter_2 = ev->len; /* payload_len: IBI bytes (MDB + data) */
 	req->parameter_3 = 0;       /* pending_read: BMC decides, not SMC */
-	if (ibi_len > 0) {
+	if (ev->len > 0) {
 		memcpy(tx_buf + OBMF_HEADER_SIZE + OBMF_I3C_REQ_HDR_SIZE,
-		       ctx->ibi_buf, ibi_len);
+		       ev->buf, ev->len);
 	}
 
-	uint8_t channel = i3c_channel_of_bus(ctx->bus);
-	int retries = OBMF_REQUEST_MAX_RETRY;
-	int rc;
-
-	if (!channel) {
-		LOG_ERR("I3C IBI: bus %u has no I3C Controller channel", ctx->bus);
-		free(tx_buf);
-		return;
-	}
-
-	do {
-		rc = obmf_send_request(channel, tx_buf, total_len);
-		if (rc == -EBUSY) {
-			k_msleep(OBMF_REQUEST_RETRY_DELAY_MS);
+	/*
+	 * Only one request may be outstanding per channel: wait for the BMC to
+	 * answer the previous notification. If it hasn't within the timeout
+	 * the earlier response is taken as lost, so send this one anyway
+	 * rather than drop an IBI the target is waiting on.
+	 */
+	while ((rc = obmf_send_request(channel, tx_buf, total_len)) == -EBUSY) {
+		if (k_uptime_get() - start >= OBMF_I3C_IBI_SEND_TIMEOUT_MS) {
+			LOG_WRN("I3C CH%d IBI: previous notification not answered,"
+				" abandoned", channel);
+			channel_tags[channel].is_outstanding = false;
+			continue;
 		}
-	} while (rc == -EBUSY && --retries > 0);
+		k_msleep(OBMF_REQUEST_RETRY_DELAY_MS);
+	}
 
-	if (rc != 0 && retries == 0) {
-		LOG_ERR("I3C IBI: send notification failed after retries (dev@%02x): %d",
-			ctx->desc->dynamic_addr, rc);
-		channel_tags[channel].is_outstanding = false;
-	} else if (rc != 0 && rc != -ENETDOWN) {
+	if (rc != 0 && rc != -ENETDOWN) {
 		LOG_ERR("I3C IBI: send notification failed (dev@%02x): %d",
-			ctx->desc->dynamic_addr, rc);
+			ev->addr, rc);
 	}
 
 	free(tx_buf);
+}
+
+static void ibi_worker(struct k_work *work)
+{
+	struct obmf_ibi_ctx *ctx = CONTAINER_OF(work, struct obmf_ibi_ctx, work);
+	uint8_t channel = i3c_channel_of_bus(ctx->bus);
+	struct obmf_ibi_event ev;
+
+	while (k_msgq_get(&ctx->evq, &ev, K_NO_WAIT) == 0) {
+		if (!channel) {
+			LOG_ERR("I3C IBI: bus %u has no I3C Controller channel",
+				ctx->bus);
+			continue;
+		}
+		ibi_send(channel, &ev);
+	}
 }
 
 /**
@@ -1065,32 +1151,29 @@ int obmf_i3c_request_ibi(uint8_t bus, uint8_t dynamic_addr)
 	}
 
 	/* Reuse existing context if already registered for this device. */
-	struct obmf_ibi_ctx *ctx = ibi_ctx_find_pid(bus, desc->pid);
+	struct obmf_ibi_ctx *ctx = ibi_ctx_get(desc);
 
-	if (ctx) {
-		ctx->desc = desc;
-	} else {
-		ctx = ibi_ctx_alloc(desc, bus);
-		if (!ctx) {
-			LOG_ERR("I3C request_ibi: no free IBI context slots");
-			return -ENOMEM;
-		}
+	if (!ctx) {
+		LOG_ERR("I3C request_ibi: no free IBI context slots");
+		return -ENOMEM;
 	}
-	k_work_init(&ctx->work, ibi_worker);
 
 	/* Static IBI callback assignment (replaces i3c_master_request_ibi()). */
 	desc->ibi_cb = obmf_i3c_ibi_cb;
 
+	/*
+	 * Keep the context and callback even if this fails: the driver may
+	 * already hold the IBI rule (it is added before ENEC is sent), so the
+	 * target can still raise IBIs, and those must reach the BMC.
+	 */
 	int ret = i3c_ibi_enable(desc);
 	if (ret) {
-		LOG_ERR("I3C request_ibi: i3c_ibi_enable failed (dev@%02x): %d",
+		LOG_WRN("I3C request_ibi: i3c_ibi_enable failed (dev@%02x): %d",
 			dynamic_addr, ret);
-		ctx->active = false;
-		return ret;
 	}
 
-	LOG_INF("I3C IBI registered and enabled for dev@%02x on bus %u",
-		dynamic_addr, bus);
+	LOG_INF("I3C IBI registered for dev@%02x on bus %u (enable %d)",
+		dynamic_addr, bus, ret);
 
 	/* Publish the target in the channel's IBI_TARGET_CONFIG_ARRAY */
 	if (obmf_i3c_ibi_target_set(i3c_channel_of_bus(bus), dynamic_addr,
