@@ -36,6 +36,7 @@
 
 		/* OBMF serial channel 0 is wired on CR_UART2 on the silicon EVB. */
 		openbic,obmf-serial-0 = &uart2;
+		openbic,obmf-serial-1 = &uart1;
 	};
 
 	/* 1MB SRAM at 0x0 — MCU ROM copies the M7 FW image here on silicon as on FPGA.
@@ -195,7 +196,7 @@
 };
 
 &i2c1a {
-	clock-frequency = <I2C_BITRATE_STANDARD>;
+	clock-frequency = <I2C_BITRATE_FAST>;
 	status = "okay";
 };
 

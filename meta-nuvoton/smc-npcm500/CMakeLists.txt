@@ -62,7 +62,11 @@ target_include_directories(app PRIVATE src/platform)
 # SMC on the same BMC needs a different node id, e.g.
 #   west build ... -- -DOBMF_MCTP_UUID_NODE=2
 if(NOT DEFINED OBMF_MCTP_UUID_NODE)
-    set(OBMF_MCTP_UUID_NODE 1)
+    if(CONFIG_SMC_MCTP_I2C OR CONFIG_SMC_MCTP_I3C)
+        set(OBMF_MCTP_UUID_NODE 2)
+    else()
+        set(OBMF_MCTP_UUID_NODE 1)
+    endif()
 endif()
 target_compile_definitions(app PRIVATE OBMF_MCTP_UUID_NODE=${OBMF_MCTP_UUID_NODE})
 

@@ -25,8 +25,12 @@
 #define ENABLE_MCTP_USB
 #endif
 
-/* #define ENABLE_MCTP_I2C */
-/* #define ENABLE_MCTP_I3C */
+#ifdef CONFIG_SMC_MCTP_I2C
+#define ENABLE_MCTP_I2C
+#endif
+#ifdef CONFIG_SMC_MCTP_I3C
+#define ENABLE_MCTP_I3C
+#endif
 
 #define ENABLE_PLDM
 #define ENABLE_OEM_PLDM

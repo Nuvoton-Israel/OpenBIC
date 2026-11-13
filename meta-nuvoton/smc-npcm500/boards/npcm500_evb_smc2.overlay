@@ -1,0 +1,51 @@
+/*
+ * SMC2 role of the NPCM500 EVB: the downstream device behind an OBMF
+ * bridge (SMC1). Instead of OBMF over USB, this SMC is an MCTP endpoint
+ * on the links to SMC1:
+ *   - MCTP over SMBus, I2C target 0x20 (8-bit) on I2C_BUS1 (i2c1a)
+ *   - MCTP over I3C, target on the I3C5 pins (i3c5, hal_i3c bus 4)
+ *
+ * Build with:
+ *   west build -p always -b npcm500_evb openbic/meta-nuvoton/smc-npcm500 -- \
+ *     -DEXTRA_CONF_FILE=boards/npcm500_evb_smc2.conf \
+ *     -DDTC_OVERLAY_FILE=boards/npcm500_evb_smc2.overlay
+ */
+
+#include "npcm500_evb.overlay"
+
+/ {
+	chosen {
+		/delete-property/ openbic,obmf-serial-0;
+		/delete-property/ openbic,obmf-serial-1;
+	};
+};
+
+/* Not used on SMC2: the partner EVB is reached on the I3C5 pins only. */
+&i3c6 {
+	status = "disabled";
+};
+
+
+/*
+ * BCR 0x26: not controller capable (pure target), IBI with payload,
+ * advanced capabilities. DCR 0xCC is the MCTP device class, which the
+ * Linux mctp-i3c driver binds to.
+ */
+&i3c5 {
+	bcr = <0x26>;
+	dcr = <0xCC>;
+	tgt-pid = <0x00000632 0x12345607>;
+	maximum-write = <256>;
+	maximum-read = <256>;
+	status = "okay";
+
+	i3c5_smq: i3c-target-mqueue@0 {
+		compatible = "i3c-target-mqueue";
+		reg = <0x0 0x632 0x12345607>;
+		msg-size = <256>;
+		num-of-msgs = <8>;
+		mandatory-data-byte = <0xae>;
+		label = "I3C_SMQ_5";
+		status = "okay";
+	};
+};

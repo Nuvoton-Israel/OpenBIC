@@ -47,7 +47,17 @@ bool pal_get_slot_pid(uint16_t *pid)
 
 void init_platform_config(void)
 {
-#ifndef TEST_I3C_TARGET_BIC
+#if !defined(TEST_I3C_TARGET_BIC) && defined(ENABLE_MCTP_I3C)
+	/*
+	 * Hot-Join only makes sense when this SMC is itself an I3C target
+	 * needing an upstream controller to assign it a dynamic address
+	 * (MCTP-over-I3C target role, ENABLE_MCTP_I3C). I3C_BUS_TARGET_TO_BMC
+	 * aliases the same bus number as the OBMF I3C Controller channel
+	 * (I3C_BUS5_CONTROLLER_TO_HUB); on that bus this SMC is the sole
+	 * Active Controller driving a downstream target, so raising a
+	 * Hot-Join there always times out (-ETIMEDOUT/-116) since there is
+	 * no other controller to ACK it.
+	 */
 	I3C_MSG i3c_msg;
 
 	i3c_msg.bus = I3C_BUS_TARGET_TO_BMC;

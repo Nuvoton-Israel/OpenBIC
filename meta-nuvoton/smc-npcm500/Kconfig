@@ -50,4 +50,20 @@ config NPCM500_FPGA_REBOOT_TYPE_LOG
 	  read SPAD1[15:8] to learn how the SoC was last rebooted. This is an
 	  FPGA bring-up aid. Automatically selected by NPCM500_FPGA.
 
+config SMC_MCTP_I2C
+	bool "MCTP over SMBus endpoint on I2C_BUS1"
+	help
+	  Run an MCTP over SMBus endpoint as I2C target 0x20 (8-bit) on
+	  I2C_BUS1 (i2c1a). The bus is then no longer passed through to the
+	  OBMF I2C Target channel. Used when this SMC is the downstream device
+	  (SMC2) behind an OBMF bridge, see boards/npcm500_evb_smc2.conf.
+
+config SMC_MCTP_I3C
+	bool "MCTP over I3C target endpoint"
+	depends on I3C_TARGET_MQUEUE
+	help
+	  Run an MCTP over I3C endpoint as a target on the I3C5 pins
+	  (i3c5, hal_i3c bus 4). Used when this SMC is the downstream device
+	  (SMC2) behind an OBMF bridge, see boards/npcm500_evb_smc2.overlay.
+
 source "Kconfig.zephyr"

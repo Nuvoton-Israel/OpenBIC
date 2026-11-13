@@ -33,6 +33,25 @@ LOG_MODULE_REGISTER(plat_i2c_target);
 
 #define I2C_TARGET_PASSTHROUGH_STACK_SIZE 1024
 
+#ifdef CONFIG_SMC_MCTP_I2C
+/*
+ * SMC2: I2C_BUS1 is the MCTP over SMBus endpoint (I2C_ADDR_BIC, 8-bit),
+ * read by the MCTP service instead of being passed through to OBMF.
+ */
+const bool I2C_TARGET_ENABLE_TABLE[MAX_TARGET_NUM] = {
+	TARGET_ENABLE, TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE,
+	TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE,
+	TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE,
+	TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE, TARGET_DISABLE,
+};
+
+const struct _i2c_target_config I2C_TARGET_CONFIG_TABLE[MAX_TARGET_NUM] = {
+	{ 0x20, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
+	{ 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
+	{ 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
+	{ 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
+};
+#else
 /* I2C target init-enable table */
 const bool I2C_TARGET_ENABLE_TABLE[MAX_TARGET_NUM] = {
 	TARGET_ENABLE, TARGET_ENABLE, TARGET_DISABLE, TARGET_DISABLE,
@@ -55,7 +74,9 @@ const struct _i2c_target_config I2C_TARGET_CONFIG_TABLE[MAX_TARGET_NUM] = {
 	{ 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
 	{ 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA }, { 0xFF, 0xA },
 };
+#endif
 
+#ifdef CONFIG_USB_DEVICE_OBMF
 struct i2c_target_passthrough {
 	uint8_t bus;
 	uint8_t channel;
@@ -117,3 +138,4 @@ void plat_i2c_target_passthrough_init(void)
 		k_thread_name_set(&pt->thread, "i2c_tgt_obmf");
 	}
 }
+#endif /* CONFIG_USB_DEVICE_OBMF */

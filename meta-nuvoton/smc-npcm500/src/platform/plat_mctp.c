@@ -61,9 +61,19 @@ static mctp_port plat_mctp_port[] = {
 		.medium_type = MCTP_MEDIUM_TYPE_USB
 	},
 #endif
+#ifdef ENABLE_MCTP_I2C
+	{
+		.conf.smbus_conf.addr = I2C_ADDR_BIC,
+		.conf.smbus_conf.bus = I2C_BUS_TARGET_TO_BMC,
+		.medium_type = MCTP_MEDIUM_TYPE_SMBUS,
+	},
+#endif
 };
 
 static const plat_mctp_route plat_mctp_route_tbl[] = {
+#ifdef ENABLE_MCTP_I2C
+	{ MCTP_EID_BMC_I2C, MCTP_MEDIUM_TYPE_SMBUS, I2C_BUS_TARGET_TO_BMC, I2C_ADDR_BMC },
+#endif
 #ifdef ENABLE_MCTP_I3C
 	{ MCTP_EID_BMC_I3C, MCTP_MEDIUM_TYPE_TARGET_I3C, I3C_BUS_TARGET_TO_BMC,
 	  I3C_STATIC_ADDR_BMC },

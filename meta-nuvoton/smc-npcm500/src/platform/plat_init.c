@@ -40,7 +40,9 @@ void pal_pre_init()
 	/* Init platform config */
 	init_platform_config();
 
+#ifdef CONFIG_USB_DEVICE_OBMF
 	plat_obmf_init();
+#endif
 
 #ifdef CONFIG_I2C
 	/* init i2c target */
@@ -52,10 +54,13 @@ void pal_pre_init()
 	}
 #endif
 
+#ifdef CONFIG_USB_DEVICE_OBMF
 	plat_i2c_target_passthrough_init();
+#ifdef CONFIG_GPIO_NPCM_VW
 	if (!pal_load_vw_gpio_config()) {
 		LOG_ERR("failed to initialize vw gpio");
 	}
+#endif
 
 #ifdef CONFIG_SGPIO_NPCM
 	if (!pal_load_sgpio_config()) {
@@ -66,6 +71,7 @@ void pal_pre_init()
 	if (!pal_load_obmf_smc_gpio_config()) {
 		LOG_ERR("failed to initialize obmf smc gpio channel");
 	}
+#endif /* CONFIG_USB_DEVICE_OBMF */
 
 	gpio_set(FM_SMC_FLASH_MUX_SEL, 0);
 
@@ -82,7 +88,9 @@ void pal_post_init()
 	plat_led_init();
 	gpio_set(FM_SMC_FW_READY, 1);
 
+#ifdef CONFIG_USB_DEVICE_OBMF
 	plat_uart_bridge_init();
+#endif
 }
 
 void pal_device_init()

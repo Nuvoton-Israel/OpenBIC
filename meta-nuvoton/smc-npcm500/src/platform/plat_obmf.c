@@ -56,7 +56,7 @@ static const struct obmf_plat_channel plat_obmf_channels[] = {
 
 	/* ch10-ch13: I2C controllers driven by the BMC */
 	OBMF_CHANNEL_I2C(OBMF_ICP_I2C_CONTROLLER_CHANNEL_0, "I2C0", I2C_BUS1,
-			 OBMF_I2C_SPEED_100KHZ),
+			 OBMF_I2C_SPEED_400KHZ),
 	OBMF_CHANNEL_I2C(OBMF_ICP_I2C_CONTROLLER_CHANNEL_1, "I2C1", I2C_BUS2,
 			 OBMF_I2C_SPEED_100KHZ),
 	OBMF_CHANNEL_I2C(OBMF_ICP_I2C_CONTROLLER_CHANNEL_2, "I2C2", I2C_BUS3,
@@ -68,7 +68,7 @@ static const struct obmf_plat_channel plat_obmf_channels[] = {
 	 * addresses are set by plat_i2c_target.c
 	 */
 	OBMF_CHANNEL_I2C_TARGET(OBMF_ICP_I2C_TARGET_CHANNEL_0, "I2C_TGT0",
-				OBMF_I2C_SPEED_100KHZ),
+				OBMF_I2C_SPEED_400KHZ),
 	OBMF_CHANNEL_I2C_TARGET(OBMF_ICP_I2C_TARGET_CHANNEL_1, "I2C_TGT1",
 				OBMF_I2C_SPEED_100KHZ),
 

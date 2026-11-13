@@ -39,6 +39,14 @@ For the FPGA M7 prototype build:
 west -z zephyr build -p always -b npcm500_evb openbic/meta-nuvoton/smc-npcm500 -- -DEXTRA_CONF_FILE=boards/npcm500_fpga_m7.conf -DDTC_OVERLAY_FILE=boards/npcm500_fpga_m7.overlay
 ```
 
+For the SMC2 build (downstream device behind an OBMF bridge, used to pair with
+another `npcm500_evb` build to test MCTP/PLDM firmware update over I2C and
+I3C):
+
+```ruby
+west build -p always -b npcm500_evb openbic/meta-nuvoton/smc-npcm500 -- -DEXTRA_CONF_FILE=boards/npcm500_evb_smc2.conf -DDTC_OVERLAY_FILE=boards/npcm500_evb_smc2.overlay
+```
+
 The generated firmware image is placed under the Zephyr build output directory and can be flashed with the standard `west flash` flow.
 
 ## Flash Programing Tool
