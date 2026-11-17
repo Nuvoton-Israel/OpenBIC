@@ -49,30 +49,6 @@
 		reg = <0x0 DT_SIZE_M(1)>;
 	};
 
-	/* Caliptra MCI mailboxes (MCU_MBOX0/1) — M7-side view.
-	 * MCI block base 0x20000000; each instance has a 16 KB SRAM and a
-	 * separate CSR block (CSR at SRAM base + 0x200000).
-	 */
-	caliptra_mci_mbox0: mailbox@20400000 {
-		compatible = "nuvoton,npcm-caliptra-mci-mbox";
-		reg = <0x20400000 0x4000>, <0x20600000 0x28>;
-		reg-names = "sram", "csr";
-		sram-size = <0x4000>;
-		poll-interval-ms = <5>;
-		#mbox-cells = <1>;
-		status = "okay";
-	};
-
-	caliptra_mci_mbox1: mailbox@20800000 {
-		compatible = "nuvoton,npcm-caliptra-mci-mbox";
-		reg = <0x20800000 0x4000>, <0x20a00000 0x28>;
-		reg-names = "sram", "csr";
-		sram-size = <0x4000>;
-		poll-interval-ms = <5>;
-		#mbox-cells = <1>;
-		status = "okay";
-	};
-
 	pwm_heartbeat_leds {
 		compatible = "pwm-leds";
 		status = "okay";
@@ -473,4 +449,13 @@
 	int_flash: w25q16@80000 {
 		status = "disabled";
 	};
+};
+
+/* Caliptra MCI mailboxes (MCU_MBOX0/1): nodes come from npcm5.dtsi. */
+&caliptra_mci_mbox0 {
+	status = "okay";
+};
+
+&caliptra_mci_mbox1 {
+	status = "okay";
 };
