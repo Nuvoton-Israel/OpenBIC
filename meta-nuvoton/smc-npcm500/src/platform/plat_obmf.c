@@ -78,7 +78,7 @@ static const struct obmf_plat_channel plat_obmf_channels[] = {
 
 	/* ch18/ch19: I3C controllers driven by the BMC */
 	OBMF_CHANNEL_I3C(OBMF_ICP_I3C_CONTROLLER_CHANNEL, "I3C0",
-			 I3C_BUS5_CONTROLLER_TO_HUB),
+			 I3C_BUS5_CONTROLLER_TO_OBMF),
 };
 
 static const struct obmf_plat_config plat_obmf_config =
