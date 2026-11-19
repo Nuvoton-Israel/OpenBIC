@@ -63,6 +63,12 @@ void wdt_init()
 	wdt_config.callback = NULL;
 	// Install new timeout: This function must be used before wdt_setup().
 	ret = wdt_install_timeout(wdt_dev, &wdt_config);
+	if (ret == -EBUSY) {
+		/* WDT left running across a core-only reset (e.g. CORST#) */
+		LOG_WRN("wdt already running, restart it");
+		wdt_disable(wdt_dev);
+		ret = wdt_install_timeout(wdt_dev, &wdt_config);
+	}
 	if (ret != 0) {
 		LOG_ERR("fail to install wdt timeout");
 		return;
