@@ -61,6 +61,7 @@ void wdt_init()
 	wdt_config.window.max = WDT_TIMEOUT;
 	// Pass NULL to use system reset handler
 	wdt_config.callback = NULL;
+	wdt_config.flags = WDT_FLAG_RESET_SOC;
 	// Install new timeout: This function must be used before wdt_setup().
 	ret = wdt_install_timeout(wdt_dev, &wdt_config);
 	if (ret == -EBUSY) {

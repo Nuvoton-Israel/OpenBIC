@@ -76,7 +76,7 @@ static void pal_wdt_reset(void)
 		wdt_config.window.min = 0U;
 		wdt_config.window.max = REBOOT_WDT_TIMEOUT;
 		wdt_config.callback = NULL;
-		wdt_config.flags = WDT_FLAG_RESET_CPU_CORE;
+		wdt_config.flags = WDT_FLAG_RESET_SOC;
 
 		ret = wdt_install_timeout(wdt_dev, &wdt_config);
 		if (ret != 0) {
