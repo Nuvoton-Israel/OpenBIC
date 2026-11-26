@@ -34,7 +34,7 @@ To view the debug log, connect a UART-to-USB adapter to the UART pins on the boa
 ### Building the Project
 Run the following command to build the OpenBIC firmware for NPCM400:
 ```bash
-west build -p always -b npcm400_evb openbic/meta-nuvoton/smc-npcm400
+west -z zephyr_nuvoton build -p always -b npcm400_evb openbic/meta-nuvoton/smc-npcm400
 ```
 
 This is the OBMF bridge (SMC1) image: OBMF and MCTP over USB to the BMC.
@@ -43,7 +43,7 @@ To build the downstream device (SMC2) image instead, which has no OBMF and is
 an MCTP endpoint over SMBus (I2C target 0x20 on I2C_BUS1) and over I3C (target
 on the I3C5 and I3C6 pins) towards SMC1:
 ```bash
-west build -p always -b npcm400_evb openbic/meta-nuvoton/smc-npcm400 -- \
+west -z zephyr_nuvoton build -p always -b npcm400_evb openbic/meta-nuvoton/smc-npcm400 -- \
   -DEXTRA_CONF_FILE=boards/npcm400_evb_smc2.conf \
   -DDTC_OVERLAY_FILE=boards/npcm400_evb_smc2.overlay
 ```
@@ -79,7 +79,7 @@ The NPCM400F supports J-Link flash programming.
 For OBMF setup and verification steps, refer to the [OpenBMC NPCM845 EVB OBMF README](https://github.com/Nuvoton-Israel/openbmc/blob/npcm-master/meta-nuvoton-obmc/meta-evb-npcm845/README-OBMF.md).
 
 ### OBMF Channel Mapping
-The table below lists every OBMF-ICP channel this firmware exposes and the NPCM400 hardware behind it. Channel numbers are defined in [`meta-nuvoton/common/service/obmf/obmf.h`](../common/service/obmf/obmf.h); the channel table and bus bindings are defined in [`src/platform/plat_obmf.c`](src/platform/plat_obmf.c) and [`boards/npcm400f_evb.overlay`](boards/npcm400f_evb.overlay).
+The table below lists every OBMF-ICP channel this firmware exposes and the NPCM400 hardware behind it. Channel numbers are defined in [`meta-nuvoton/common/service/obmf/obmf.h`](../common/service/obmf/obmf.h); the channel table and bus bindings are defined in [`src/platform/plat_obmf.c`](src/platform/plat_obmf.c) and [`boards/npcm400_evb.overlay`](boards/npcm400_evb.overlay).
 
 **Direction:** *BMC → SMC* means the BMC sends requests and the SMC executes them on local hardware. *SMC → BMC* means the SMC sends requests to the BMC.
 

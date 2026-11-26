@@ -1,16 +1,16 @@
 manifest:
   remotes:
-    - name: ntc
-      url-base: https://github.com/nuvoton-CS00
+    - name: nuvoton
+      url-base: https://github.com/Nuvoton-Israel
 
   # Please add items below based on alphabetical order.
   # These dependencies may need updating if new features are added to the firmware.
   projects:
-    - name: zephyr
-      remote: ntc
+    - name: zephyr_nuvoton
+      remote: nuvoton
       repo-path: zephyr
-      path: zephyr
-      revision: a083bfdf90998e40d8ed13c080f4c3a71a766b8d
+      path: zephyr_nuvoton
+      revision: 74607c519eae18bab11c551b696ab8fbe819bc86
       import: 
         name-allowlist:
           - cmsis

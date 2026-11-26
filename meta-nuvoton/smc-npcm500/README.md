@@ -30,7 +30,8 @@ To view the debug log, connect a UART-to-USB adapter to the UART pins on the boa
 ### Building the Project
 Run the following command to build the OpenBIC firmware for NPCM500 (silicon M7 bring-up configuration, `boards/npcm500_evb.conf` is merged in automatically):
 ```bash
-west build -p always -b npcm500_evb openbic/meta-nuvoton/smc-npcm500
+west -z zephyr_nuvoton build -p always -d build/npcm500-smc1 -b npcm500_evb \
+  openbic/meta-nuvoton/smc-npcm500
 ```
 
 This is the OBMF bridge (SMC1) image: OBMF and MCTP over USB to the BMC.
@@ -39,7 +40,8 @@ To build the downstream device (SMC2) image instead, which has no OBMF and is
 an MCTP endpoint over SMBus (I2C target 0x20 on I2C_BUS1) and over I3C (target
 on the I3C5 pins) towards SMC1:
 ```bash
-west build -p always -b npcm500_evb openbic/meta-nuvoton/smc-npcm500 -- \
+west -z zephyr_nuvoton build -p always -d build/npcm500-smc2 -b npcm500_evb \
+  openbic/meta-nuvoton/smc-npcm500 -- \
   -DEXTRA_CONF_FILE=boards/npcm500_evb_smc2.conf \
   -DDTC_OVERLAY_FILE=boards/npcm500_evb_smc2.overlay
 ```
@@ -76,8 +78,8 @@ The NPCM500 supports J-Link flash programming.
    west flash --tool jlink
    ```
 
-[def1]: https://github.com/nuvoton-CS00/zephyr/tree/npcm-3.7-rc1/boards/nuvoton/npcm500_evb/support/jlink
-[def2]: https://github.com/nuvoton-CS00/zephyr/tree/npcm-3.7-rc1/boards/nuvoton/npcm500_evb/support
+[def1]: https://github.com/Nuvoton-Israel/zephyr/tree/npcm-v3.7/boards/nuvoton/npcm500_evb/support/jlink
+[def2]: https://github.com/nuvoton-Israel/zephyr/tree/npcm-v3.7/boards/nuvoton/npcm500_evb/support
 
 #### NpcmFwProg
 `NpcmFwProg` is a tool to program firmware over a TTY serial connection. Refer to the [npcmFwProg repository](https://github.com/Nuvoton-Israel/npcmFwProg) for details.
