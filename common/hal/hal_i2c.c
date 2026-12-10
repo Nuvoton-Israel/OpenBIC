@@ -246,6 +246,93 @@ exit:
 	return ret;
 }
 
+int i2c_master_smbus_block_read(I2C_MSG *msg, uint8_t retry, bool pec)
+{
+	CHECK_NULL_ARG_WITH_RETURN(msg, -1);
+
+	LOG_DBG("bus %d, addr %x, txlen %d, pec %d", msg->bus, msg->target_addr, msg->tx_len,
+		pec);
+	LOG_HEXDUMP_DBG(msg->data, msg->tx_len, "txbuf");
+
+	if (check_i2c_bus_valid(msg->bus) < 0) {
+		LOG_ERR("i2c bus %d is invalid", msg->bus);
+		return -1;
+	}
+
+	if (msg->tx_len == 0 || msg->tx_len > I2C_BUFF_SIZE) {
+		LOG_ERR("smbus block read: invalid tx_len %d", msg->tx_len);
+		return -1;
+	}
+
+	/* 1 byte count + up to 32 SMBus block data bytes + optional PEC byte */
+	const uint8_t rx_cap = 1 + I2C_SMBUS_BLOCK_BYTES_MAX + (pec ? 1 : 0);
+
+	int status;
+	status = k_mutex_lock(&i2c_mutex[msg->bus], K_MSEC(1000));
+	if (status) {
+		LOG_ERR("I2C %d smbus block read get mutex timeout with ret %d", msg->bus,
+			status);
+		return ENOLCK;
+	}
+
+	int ret = -1;
+	uint8_t *txbuf = NULL, *rxbuf = NULL;
+	txbuf = (uint8_t *)malloc(msg->tx_len);
+	if (!txbuf) {
+		LOG_ERR("Failed to malloc smbus block read txbuf");
+		goto exit;
+	}
+	rxbuf = (uint8_t *)malloc(rx_cap);
+	if (!rxbuf) {
+		LOG_ERR("Failed to malloc smbus block read rxbuf");
+		goto exit;
+	}
+	memcpy(txbuf, &msg->data[0], msg->tx_len);
+
+	uint8_t i;
+	for (i = 0; i <= retry; i++) {
+		struct i2c_msg msgs[2];
+
+		msgs[0].buf = txbuf;
+		msgs[0].len = msg->tx_len;
+		msgs[0].flags = I2C_MSG_WRITE;
+
+		msgs[1].buf = rxbuf;
+		msgs[1].len = rx_cap;
+		msgs[1].flags = I2C_MSG_RESTART | I2C_MSG_READ | I2C_MSG_RECV_LEN |
+				I2C_MSG_STOP;
+
+		ret = i2c_transfer(dev_i2c[msg->bus], msgs, 2, msg->target_addr);
+		if (ret == 0) { // smbus block read success
+			uint32_t got = msgs[1].len; /* driver reports actual length here */
+
+			if (got > rx_cap) {
+				got = rx_cap; /* defensive, should not happen */
+			}
+			memcpy(&msg->data[0], rxbuf, got);
+			msg->rx_len = (uint8_t)got;
+			LOG_HEXDUMP_DBG(msg->data, msg->rx_len, "rxbuf");
+			break;
+		} else if (ret != -EAGAIN) {
+			break;
+		}
+	}
+
+	if (i > retry)
+		LOG_ERR("I2C %d smbus block read retry reach max with ret %d", msg->bus, ret);
+
+exit:
+	SAFE_FREE(txbuf);
+	SAFE_FREE(rxbuf);
+
+	status = k_mutex_unlock(&i2c_mutex[msg->bus]);
+	if (status)
+		LOG_ERR("I2C %d smbus block read release mutex fail with ret %d", msg->bus,
+			status);
+
+	return ret;
+}
+
 int i2c_master_read_without_mutex(I2C_MSG *msg, uint8_t retry)
 {
 	CHECK_NULL_ARG_WITH_RETURN(msg, -1);
