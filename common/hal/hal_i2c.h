@@ -155,6 +155,8 @@
 #define MUTEX_LOCK_ENABLE true
 #define MUTEX_LOCK_DISENABLE false
 
+#define I2C_SMBUS_BLOCK_BYTES_MAX 32
+
 enum I2C_TRANSFER_TYPE {
 	I2C_READ,
 	I2C_WRITE,
@@ -175,6 +177,7 @@ int i2c_master_read(I2C_MSG *msg, uint8_t retry);
 int i2c_master_read_without_mutex(I2C_MSG *msg, uint8_t retry);
 int i2c_master_write(I2C_MSG *msg, uint8_t retry);
 int i2c_master_write_without_mutex(I2C_MSG *msg, uint8_t retry);
+int i2c_master_smbus_block_read(I2C_MSG *msg, uint8_t retry, bool pec);
 int i2c_spd_reg_read(I2C_MSG *msg, bool is_nvm);
 void i2c_scan(uint8_t bus, uint8_t *target_addr, uint8_t *target_addr_len);
 void util_init_I2C(void);

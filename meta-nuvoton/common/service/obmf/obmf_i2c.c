@@ -215,8 +215,32 @@ void handle_i2c_request(obmf_icp_header_t *req_hdr,
 		}
 		ret = i2c_master_read(&msg, OBMF_I2C_HAL_RETRY);
 		break;
+	case OBMF_I2C_CMD_SMBUS_BLOCK_READ:
+		if (read_len > 1) {
+			LOG_WRN("I2C CH%d: smbus block read bad pec flag %u",
+				channel, read_len);
+			build_i2c_response(channel,
+					   OBMF_ICP_STATUS_SIZE_NOT_SUPPORTED,
+					   req->command, NULL, 0,
+					   rsp_buf, rsp_len);
+			return;
+		}
+		if (write_len == 0) {
+			/* the command byte is always written on the wire */
+			build_i2c_response(channel,
+					   OBMF_ICP_ERR_CMD_NOT_SUPPORTED,
+					   req->command, NULL, 0,
+					   rsp_buf, rsp_len);
+			return;
+		}
+		msg.tx_len = write_len;
+		memcpy(msg.data, write_data, write_len);
+		ret = i2c_master_smbus_block_read(&msg, OBMF_I2C_HAL_RETRY,
+						  read_len == 1);
+		read_len = (ret == 0) ? msg.rx_len : 0;
+		break;
 	default:
-		/* SMBus Block Read / Host Notify are not yet implemented. */
+		/* SMBus Host Notify is not yet implemented. */
 		LOG_WRN("I2C CH%d: unsupported command %u", channel, command);
 		build_i2c_response(channel, OBMF_ICP_ERR_CMD_NOT_SUPPORTED,
 				   req->command, NULL, 0,
