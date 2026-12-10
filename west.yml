@@ -10,7 +10,7 @@ manifest:
       remote: nuvoton
       repo-path: zephyr
       path: zephyr_nuvoton
-      revision: 2a134473ce0c1c157852e8a9a5f1db34689dd60d
+      revision: abcb62bb4d0d140949998c0579fe1651a4e0dfa7
       import:
         name-allowlist:
           - cmsis
