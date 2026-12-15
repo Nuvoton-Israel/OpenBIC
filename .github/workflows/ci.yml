@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [npcm-v3.7]
+  push:
+    branches: [npcm-v3.7]
+  workflow_call:
+
+env:
+  ZEPHYR_SDK_VERSION: 0.16.8
+
+jobs:
+  build:
+    name: Build ${{ matrix.soc }}-${{ matrix.variant }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        soc: [npcm400, npcm500]
+        variant: [smc1, smc2]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openbic
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build gperf ccache device-tree-compiler cmake wget xz-utils file libmagic1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Create west workspace
+        run: |
+          pip install west
+          west init -l openbic
+          west update
+          pip install -r zephyr_nuvoton/scripts/requirements-base.txt pyelftools
+
+      - name: Cache Zephyr SDK
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}
+          key: zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}-arm
+
+      - name: Install Zephyr SDK (arm only)
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          cd ~
+          base=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${ZEPHYR_SDK_VERSION}
+          tarball=zephyr-sdk-${ZEPHYR_SDK_VERSION}_linux-x86_64_minimal.tar.xz
+          wget -q "$base/$tarball"
+          wget -qO - "$base/sha256.sum" | shasum --check --ignore-missing
+          tar xf "$tarball"
+          ~/zephyr-sdk-${ZEPHYR_SDK_VERSION}/setup.sh -t arm-zephyr-eabi -c
+
+      - name: Build
+        run: |
+          export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
+          export ZEPHYR_SDK_INSTALL_DIR=$HOME/zephyr-sdk-${ZEPHYR_SDK_VERSION}
+          extra=()
+          if [ "${{ matrix.variant }}" = smc2 ]; then
+            extra=(-- -DEXTRA_CONF_FILE=boards/${{ matrix.soc }}_evb_smc2.conf
+                      -DDTC_OVERLAY_FILE=boards/${{ matrix.soc }}_evb_smc2.overlay)
+          fi
+          west -z zephyr_nuvoton build -p always \
+            -d build/${{ matrix.soc }}-${{ matrix.variant }} \
+            -b ${{ matrix.soc }}_evb \
+            openbic/meta-nuvoton/smc-${{ matrix.soc }} "${extra[@]}"
+
+      - name: Collect firmware
+        run: |
+          # npcm400 boots the esiost-signed image; npcm500 boots the packed flash image.
+          if [ "${{ matrix.soc }}" = npcm400 ]; then suffix=_signed.bin; else suffix=_flash.bin; fi
+          dir=build/${{ matrix.soc }}-${{ matrix.variant }}/zephyr
+          name=openbic-${{ matrix.soc }}-${{ matrix.variant }}
+          mkdir -p out
+          src=$(find "$dir" -maxdepth 1 -name "*$suffix" | head -n1)
+          test -n "$src"
+          # The ELF is named after CONFIG_KERNEL_BIN_NAME, same prefix as the image.
+          prefix=$(basename "$src" "$suffix")
+          cp "$src" "out/$name.bin"
+          cp "$dir/$prefix.elf" "out/$name.elf"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.soc }}-${{ matrix.variant }}
+          path: out/*
