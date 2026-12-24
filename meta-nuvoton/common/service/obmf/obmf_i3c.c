@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * OBMF I3C Controller Channel (v1.0.0 RC1 spec section 4.8)
+ * OBMF I3C Controller Channel (v1.0.0)
  *
  * Use case: BMC (Consumer) -> USB -> SMC (Producer) -> I3C bus -> I3C devices.
  * The SMC drives the physical I3C bus via hal_i3c and returns results to the BMC.
@@ -376,7 +376,7 @@ static uint8_t exec_private_sdr_wr(uint8_t bus, uint8_t dyn_addr,
  * Iterates through the operation descriptors, executes each transfer, and
  * appends the result descriptor (plus optional read data) to the response.
  * Execution halts on the first failure (the failing op is included in the
- * result count per the spec).
+ * result count).
  *
  * Write-then-Read Sr optimisation
  * ────────────────────────────────
@@ -640,7 +640,7 @@ static void handle_execute_sequence(uint8_t channel, uint8_t bus,
 		remaining = next_rem;
 		i++;
 
-		/* Stop on first failure (spec: result_count = successful + first failed) */
+		/* Stop on first failure (result_count = successful + first failed) */
 		if (op_status != OBMF_I3C_OP_SUCCESS) {
 			break;
 		}
@@ -918,7 +918,7 @@ static void ibi_worker(struct k_work *work)
 	 * the payload bytes (MDB + any IBI data bytes the device sent) and may
 	 * follow up with an I3C_CMD_EXECUTE_SEQUENCE private-read if needed.
 	 *
-	 * Packet layout per spec section 4.8.1:
+	 * Packet layout:
 	 *
 	 *   OBMF common header           (OBMF_HEADER_SIZE bytes)
 	 *   obmf_i3c_request_hdr_t       (OBMF_I3C_REQ_HDR_SIZE = 6 bytes):
@@ -1099,7 +1099,7 @@ static void ibi_ctx_refresh(uint8_t bus)
  * Called by the driver (system workqueue) after the DAA it runs for a
  * Hot-Join request. Re-register the IBIs of re-attached devices, then tell
  * the BMC, which re-enumerates the bus with DO_DAA. The event carries no
- * parameters or payload (spec section 4.8.1).
+ * parameters or payload.
  */
 static void i3c_hotjoin_cb(const struct device *dev, void *user_data)
 {

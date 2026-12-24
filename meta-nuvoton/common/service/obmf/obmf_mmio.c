@@ -99,7 +99,7 @@ void handle_mmio_read_req(obmf_icp_header_t *req_hdr,
 					  rsp_buf, rsp_len, true);
 	}
 
-	/* v0.9: Short uses 32-bit addr, Long uses 64-bit addr */
+	/* Short uses 32-bit addr, Long uses 64-bit addr */
 	uint64_t addr = 0;
 	if (is_long) {
 		memcpy(&addr, req_payload, sizeof(uint64_t));
@@ -137,12 +137,12 @@ void handle_mmio_read_req(obmf_icp_header_t *req_hdr,
 	uint8_t *rsp_payload = rsp_buf + OBMF_FULL_MMIO_HDR_SIZE;
 
 	OBMF_ICP_SET_CHANNEL(rsp_hdr, channel);
-	/* v1.0.0 RC1: Status in common header */
+	/* Status in common header */
 	OBMF_ICP_SET_RQRESP_STATUS(rsp_hdr, OBMF_ICP_MSG_TYPE_RESPONSE,
 				   OBMF_ICP_SUCCESS);
 	obmf_mmio_rsp_sub_header(rsp_sub, req_sub);
 
-	/* v1.0.0 RC1 Read Response: data only, no status byte in payload */
+	/* Read Response: data only, no status byte in payload */
 	memcpy(rsp_payload, src, read_size);
 
 	OBMF_ICP_SET_SIZE(rsp_hdr, OBMF_MMIO_SUB_HDR_SIZE + read_size);
@@ -169,7 +169,7 @@ void handle_mmio_write_req(obmf_icp_header_t *req_hdr,
 					  rsp_buf, rsp_len, true);
 	}
 
-	/* v0.9: Short uses 32-bit addr, Long uses 64-bit addr */
+	/* Short uses 32-bit addr, Long uses 64-bit addr */
 	uint64_t addr = 0;
 	if (is_long) {
 		memcpy(&addr, req_payload, sizeof(uint64_t));
@@ -181,7 +181,7 @@ void handle_mmio_write_req(obmf_icp_header_t *req_hdr,
 
 	/*
 	 * Short/Long Write carry no length field: the data runs from after
-	 * the address to the end of the message (Tables 10 and 14).
+	 * the address to the end of the message.
 	 */
 	uint16_t write_size = req_len - addr_size;
 	uint8_t *write_data = req_payload + addr_size;
@@ -207,7 +207,7 @@ void handle_mmio_write_req(obmf_icp_header_t *req_hdr,
 		(obmf_icp_mmio_sub_header_t *)(rsp_buf + OBMF_HEADER_SIZE);
 
 	OBMF_ICP_SET_CHANNEL(rsp_hdr, channel);
-	/* v1.0.0 RC1: Status in common header, write response has no payload */
+	/* Status in common header, write response has no payload */
 	OBMF_ICP_SET_RQRESP_STATUS(rsp_hdr, OBMF_ICP_MSG_TYPE_RESPONSE,
 				   OBMF_ICP_SUCCESS);
 	obmf_mmio_rsp_sub_header(rsp_sub, req_sub);

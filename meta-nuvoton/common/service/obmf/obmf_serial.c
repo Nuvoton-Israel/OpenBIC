@@ -10,8 +10,7 @@
  * Supports multiple independent Serial channels (e.g. console on
  * OBMF_ICP_SERIAL_CHANNEL_0, a second interactive console such as an FPGA
  * UART on OBMF_ICP_SERIAL_CHANNEL_1). Each channel keeps its own state so
- * that one channel's traffic never blocks or corrupts another's (spec
- * §"Each channel is independent").
+ * that one channel's traffic never blocks or corrupts another's.
  */
 
 #include "obmf_internal.h"
@@ -19,7 +18,7 @@
 
 LOG_MODULE_DECLARE(obmf);
 
-/* Serial channel partial-accept retry (spec §partial-accept retry rule) */
+/* Serial channel partial-accept retry */
 #define OBMF_SERIAL_RSP_TIMEOUT_MS  1000  /* ms to wait for a serial response */
 
 /* Known Serial channels, in the order their state lives in serial_chs[]. */
@@ -161,7 +160,7 @@ void handle_serial_request(obmf_icp_header_t *req_hdr,
 		accepted = st->rx_cb(char_data, char_count, st->rx_cb_ctx);
 	}
 
-	/* Build response (ACK or partial NACK per spec §partial-accept) */
+	/* Build response (ACK or partial NACK) */
 	obmf_icp_header_t *rsp_hdr = (obmf_icp_header_t *)rsp_buf;
 	OBMF_ICP_SET_CHANNEL(rsp_hdr, channel);
 	OBMF_ICP_SET_RQRESP_STATUS(rsp_hdr,
@@ -334,7 +333,7 @@ int obmf_serial_send(uint8_t channel, const uint8_t *data, uint16_t len,
 
 		/*
 		 * Partial or full NACK. Advance past accepted bytes and retry
-		 * from the first unaccepted byte (spec §partial-accept retry).
+		 * from the first unaccepted byte.
 		 * Appending more queued data here avoids a wasted round-trip.
 		 */
 		uint16_t accepted = st->last_accepted;

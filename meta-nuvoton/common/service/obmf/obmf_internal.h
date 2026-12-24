@@ -43,8 +43,8 @@ static inline void obmf_mmio_rsp_sub_header(obmf_icp_mmio_sub_header_t *rsp,
 #define OBMF_FULL_IO_HDR_SIZE (OBMF_HEADER_SIZE + OBMF_ICP_IO_SUB_HDR_SIZE)
 
 /*
- * Per-channel state. OBMF-ICP 1.0.0 messages carry no Tag; one outstanding
- * request per channel (Table 1, requirement 15) is all that is tracked.
+ * Per-channel state. OBMF-ICP messages carry no Tag; one outstanding
+ * request per channel is all that is tracked.
  */
 typedef struct {
 	bool is_outstanding;
@@ -85,12 +85,12 @@ void handle_io_request(obmf_icp_header_t *req_hdr,
 void handle_io_response(obmf_icp_header_t *rsp_hdr,
 			uint8_t *payload, uint32_t payload_len);
 void handle_i2c_request(obmf_icp_header_t *req_hdr,
-			uint8_t *req_payload, uint32_t req_len,
+			uint8_t *payload, uint32_t payload_len,
 			uint8_t *rsp_buf, uint32_t *rsp_len);
 void handle_i2c_target_response(obmf_icp_header_t *rsp_hdr,
 				uint8_t *payload, uint32_t payload_len);
 void handle_i3c_request(obmf_icp_header_t *req_hdr,
-			uint8_t *req_payload, uint32_t req_len,
+			uint8_t *payload, uint32_t payload_len,
 			uint8_t *rsp_buf, uint32_t *rsp_len);
 void handle_i3c_response(obmf_icp_header_t *rsp_hdr,
 			 uint8_t *payload, uint32_t payload_len);
@@ -108,7 +108,7 @@ void obmf_serial_channels_init(void);
 
 /*
  * Error response builder (defined in obmf.c). @alt used to advance the
- * I/O channel Tag, which OBMF-ICP 1.0.0 no longer has; it is ignored.
+ * I/O channel Tag, which OBMF-ICP no longer has; it is ignored.
  */
 void obmf_build_err_response(obmf_icp_header_t *req_hdr,
 			     uint8_t error_code,
