@@ -2,6 +2,8 @@
  * Copyright (c) 2025 The OpenBIC Project
  *
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * OBMF-ICP specification version: 1.0.0
  */
 #ifdef CONFIG_USB_DEVICE_OBMF
 
@@ -26,7 +28,7 @@ LOG_MODULE_REGISTER(obmf);
 #define OBMF_MIN_MSG_SIZE OBMF_HEADER_SIZE
 /* Short transactions use a 32-bit address, Long a 64-bit one.  Reads
  * carry a 2-byte Read Length; writes carry no length field, the data runs
- * to the end of the message (OBMF-ICP 1.0.0 Tables 8, 10, 12, 14).
+ * to the end of the message.
  */
 #define OBMF_SHORT_ADDR_SIZE 4
 #define OBMF_LONG_ADDR_SIZE 8
@@ -1099,7 +1101,7 @@ void obmf_build_err_response(obmf_icp_header_t *req_hdr,
 
 	/* Build common header for response */
 	OBMF_ICP_SET_CHANNEL(rsp_hdr, channel);
-	/* v1.0.0 RC1: Status code goes in common header byte 1[6:0] */
+	/* Status code goes in common header byte 1[6:0] */
 	OBMF_ICP_SET_RQRESP_STATUS(rsp_hdr, OBMF_ICP_MSG_TYPE_RESPONSE,
 				   error_code);
 
@@ -1314,8 +1316,8 @@ static void obmf_discovery_init(const struct obmf_plat_config *cfg)
 	memset(&discovery_struct, 0, sizeof(discovery_struct));
 	obmf_present_mask = BIT(OBMF_ICP_CONTROL_CHANNEL);
 
-	discovery_struct.base.version_minor_bcd = 0x00; /* v1.0 minor */
-	discovery_struct.base.version_major_bcd = 0x01; /* v1.0 major */
+	discovery_struct.base.version_minor_bcd = 0x00;
+	discovery_struct.base.version_major_bcd = 0x01;
 	discovery_struct.base.vendor_id = cfg->vendor_id;
 	discovery_struct.base.device_id = cfg->device_id;
 	strncpy(discovery_struct.base.device_name,
@@ -1445,7 +1447,7 @@ int obmf_get_response(uint8_t *msg, uint32_t len,
 	/*
 	 * Parse MMIO sub-header and payload.
 	 * CONFIG (0x00) and MMIO (0x01) channel types use the
-	 * 2-byte MMIO header (Transaction + Reserved, Table 5).
+	 * 2-byte MMIO header (Transaction + Reserved).
 	 * Interface-optimized channels (Serial, IPMI, SPI) do NOT have
 	 * MMIO sub-header - payload is directly after common header.
 	 */
@@ -1461,7 +1463,7 @@ int obmf_get_response(uint8_t *msg, uint32_t len,
 		payload_len = (len > OBMF_FULL_MMIO_HDR_SIZE) ?
 			      len - OBMF_FULL_MMIO_HDR_SIZE : 0;
 	} else if (channel == OBMF_ICP_IO_CHANNEL) {
-		/* I/O channel has its own 1-byte header (Table 52) */
+		/* I/O channel has its own 1-byte header */
 		payload = msg + OBMF_FULL_IO_HDR_SIZE;
 		payload_len = (len > OBMF_FULL_IO_HDR_SIZE) ?
 			      len - OBMF_FULL_IO_HDR_SIZE : 0;
@@ -1572,7 +1574,7 @@ int obmf_get_response(uint8_t *msg, uint32_t len,
 		case OBMF_ICP_I2C_TARGET_CHANNEL_1:
 			/*
 			 * We are the Consumer on these channels and the host,
-			 * as Producer, is not a Requester (Tables 29, 44, 59).
+			 * as Producer, is not a Requester.
 			 * Still answer, so the host is not left waiting.
 			 */
 			LOG_WRN("Unexpected request on consumer channel %d",
@@ -1711,7 +1713,7 @@ int obmf_send_request(uint8_t channel, uint8_t *req_buf, uint32_t req_len)
 	OBMF_RETURN_ERR_IF(channel > OBMF_MAX_CHANNELS,
 			   "Invalid channel %d", channel);
 
-	/* v0.9: Check channel enable via CHANNEL_CONTROL bit per channel */
+	/* Check channel enable via CHANNEL_CONTROL bit per channel */
 	obmf_channel_config_header_t *cfg_hdr = obmf_chan_cfg_hdr(channel);
 	uint8_t chan_ctrl = cfg_hdr ? cfg_hdr->channel_control : 0;
 
@@ -1788,7 +1790,7 @@ static void handle_ch0_read_req(obmf_icp_header_t *req_hdr,
 					  rsp_buf, rsp_len, true);
 	}
 
-	/* v0.9: Short uses 32-bit addr, Long uses 64-bit addr */
+	/* Short uses 32-bit addr, Long uses 64-bit addr */
 	uint64_t addr = 0;
 	if (is_long) {
 		memcpy(&addr, req_payload, sizeof(uint64_t));
@@ -1838,14 +1840,14 @@ static void handle_ch0_read_req(obmf_icp_header_t *req_hdr,
 
 	/* Build response common header */
 	OBMF_ICP_SET_CHANNEL(rsp_hdr, channel);
-	/* v1.0.0 RC1: Status in common header */
+	/* Status in common header */
 	OBMF_ICP_SET_RQRESP_STATUS(rsp_hdr, OBMF_ICP_MSG_TYPE_RESPONSE,
 				   OBMF_ICP_SUCCESS);
 
 	/* Echo the MMIO header transaction */
 	obmf_mmio_rsp_sub_header(rsp_sub, req_sub);
 
-	/* v1.0.0 RC1 Read Response: data in payload */
+	/* Read Response: data in payload */
 	memcpy(rsp_payload, (uint8_t *)&discovery_struct + addr, read_size);
 
 	/* Size = MMIO header + read_size */
@@ -1855,7 +1857,7 @@ static void handle_ch0_read_req(obmf_icp_header_t *req_hdr,
 }
 
 /*
- * CHANNEL_CONTROL write (Table 65). Only CHANNEL_ENABLE is stored; RESET,
+ * CHANNEL_CONTROL write. Only CHANNEL_ENABLE is stored; RESET,
  * APPLY_CONFIGURATION, MANUF_CONFIG_LOCK_REQUEST and CLEAR_CHANNEL_ERROR
  * are write-1 self-clearing requests and the reserved bits read as 0.
  */
@@ -1914,8 +1916,8 @@ static void obmf_channel_control_write(obmf_channel_config_header_t *ch_hdr,
 
 /*
  * Whether byte @off of a channel configuration space may be written by the
- * host: CHANNEL_NAME in the common header (Table 65), and the "rw" fields of
- * the channel type's CONFIGURATION_DATA (Tables 75-87).  CHANNEL_CONTROL is
+ * host: CHANNEL_NAME in the common header, and the "rw" fields of
+ * the channel type's CONFIGURATION_DATA.  CHANNEL_CONTROL is
  * handled separately; CHANNEL_SPECIFIC_CONTROL controls are not implemented.
  */
 static bool ch0_cfg_byte_writable(uint8_t type, uint32_t off)
@@ -2034,7 +2036,7 @@ static void handle_ch0_write_req(obmf_icp_header_t *req_hdr,
 					  rsp_buf, rsp_len, true);
 	}
 
-	/* v0.9: Short uses 32-bit addr, Long uses 64-bit addr */
+	/* Short uses 32-bit addr, Long uses 64-bit addr */
 	uint64_t addr = 0;
 	if (is_long) {
 		memcpy(&addr, req_payload, sizeof(uint64_t));
@@ -2082,7 +2084,7 @@ static void handle_ch0_write_req(obmf_icp_header_t *req_hdr,
 	obmf_mmio_rsp_sub_header(rsp_sub, req_sub_w);
 
 	/*
-	 * Writable fields (Table 63 "rw"): CONFIG_STATUS, and in each
+	 * Writable fields ("rw"): CONFIG_STATUS, and in each
 	 * channel configuration space CHANNEL_NAME, CHANNEL_CONTROL and the
 	 * rw fields of its CONFIGURATION_DATA, up to CONFIG_SIZE.  Anything
 	 * else inside the discovery structure is read-only.

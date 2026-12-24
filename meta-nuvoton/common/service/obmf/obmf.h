@@ -2,6 +2,8 @@
  * Copyright (c) 2025 The OpenBIC Project
  *
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * OBMF-ICP specification version: 1.0.0
  */
 
 #ifndef OBMF_H
@@ -12,7 +14,7 @@
 #include <stddef.h>
 #include "ipmi.h"
 
-/* OBMF-ICP Channel Types (v0.9 spec section 9.1.1) */
+/* OBMF-ICP Channel Types */
 #define OBMF_ICP_CHANNEL_TYPE_CONFIG         0x00
 #define OBMF_ICP_CHANNEL_TYPE_MMIO           0x01
 #define OBMF_ICP_CHANNEL_TYPE_GPIO           0x02
@@ -30,13 +32,13 @@
 #define OBMF_ICP_CHANNEL_TYPE_I3C  OBMF_ICP_CHANNEL_TYPE_I3C_CONTROLLER
 #define OBMF_ICP_CHANNEL_TYPE_SPI  OBMF_ICP_CHANNEL_TYPE_SPI_CONTROLLER
 
-/* OBMF-ICP Transaction Types (MMIO Sub-Header, spec section 9.1.2) */
+/* OBMF-ICP Transaction Types (MMIO Sub-Header) */
 #define OBMF_ICP_TRANS_SHORT_READ   0x00
 #define OBMF_ICP_TRANS_SHORT_WRITE  0x01
 #define OBMF_ICP_TRANS_LONG_READ    0x02
 #define OBMF_ICP_TRANS_LONG_WRITE   0x03
 
-/* I/O Channel Transaction Types (spec section 4.31) */
+/* I/O Channel Transaction Types */
 #define OBMF_ICP_IO_TRANS_SEQ_READ_8      0
 #define OBMF_ICP_IO_TRANS_SEQ_WRITE_8     1
 #define OBMF_ICP_IO_TRANS_SEQ_READ_16     2
@@ -55,7 +57,7 @@
 #define OBMF_ICP_MSG_TYPE_RESPONSE 1
 
 /**
- * @brief OBMF-ICP Common Header (v1.0.0 RC1, 4 bytes)
+ * @brief OBMF-ICP Common Header (4 bytes)
  *
  * Byte 0: Channel Number [7:0]
  * Byte 1: Status [6:0], RqResp [7]
@@ -68,7 +70,7 @@ typedef struct __attribute__((packed)) {
 } obmf_icp_header_t;
 
 /**
- * @brief OBMF-ICP MMIO Channel header (OBMF-ICP 1.0.0 Table 5, 2 bytes)
+ * @brief OBMF-ICP MMIO Channel header (2 bytes)
  *
  * Byte 0: Transaction Type [2:0], Reserved [7:3]
  * Byte 1: Reserved, set to 0
@@ -81,7 +83,7 @@ typedef struct __attribute__((packed)) {
 } obmf_icp_mmio_sub_header_t;
 
 /**
- * @brief OBMF-ICP I/O Channel header (OBMF-ICP 1.0.0 Table 52, 1 byte)
+ * @brief OBMF-ICP I/O Channel header (1 byte)
  *
  * Byte 0: Transaction Type [3:0], Reserved [7:4]
  *
@@ -124,7 +126,7 @@ typedef struct __attribute__((packed)) {
 	} while (0)
 
 /*
- * Generic Status Codes (v0.9 spec section 9.1.1)
+ * Generic Status Codes
  * Range: 0x00 - 0x3F
  */
 #define OBMF_ICP_STATUS_SUCCESS                0x00
@@ -136,14 +138,14 @@ typedef struct __attribute__((packed)) {
 #define OBMF_ICP_STATUS_SIZE_NOT_SUPPORTED     0x06
 
 /*
- * MMIO Channel-specific Status Codes (v0.9 spec section 9.1.2)
+ * MMIO Channel-specific Status Codes
  * Range: 0x40 - 0x7F
  */
 #define OBMF_ICP_MMIO_STATUS_ADDR_OUT_OF_RANGE    0x40
 #define OBMF_ICP_MMIO_STATUS_ACCESS_DENIED        0x41
 
 /*
- * I/O Channel-specific Status Codes (v0.9.2 spec section 4.31)
+ * I/O Channel-specific Status Codes
  * Range: 0x40 - 0x7F
  */
 #define OBMF_IO_STATUS_ADDR_OUT_OF_RANGE          0x40
@@ -172,7 +174,7 @@ static inline bool obmf_icp_uses_mmio_subhdr(uint8_t channel_type)
 }
 
 /* =====================================================================
- * Channel 0 Discovery Structure (v0.9 spec section 9.2)
+ * Channel 0 Discovery Structure
  * ===================================================================== */
 
 /* OBMF Device Role */
@@ -197,32 +199,32 @@ static inline bool obmf_icp_uses_mmio_subhdr(uint8_t channel_type)
 #define CHAN_CFG_CONFIG_SIZE_OFFSET       0x1C
 #define CHAN_CFG_CONFIG_DATA_OFFSET       0x20
 
-/* Channel Configuration Header DEVICE_ROLE values (spec 4.13) */
+/* Channel Configuration Header DEVICE_ROLE values */
 #define OBMF_CH_DEVICE_ROLE_PRODUCER 0
 #define OBMF_CH_DEVICE_ROLE_CONSUMER 1
 
-/* CHANNEL_STATUS bits (section 9.2) */
+/* CHANNEL_STATUS bits */
 #define CHAN_STATUS_HEALTH_MASK        0x0F
 #define CHAN_STATUS_RESET_DONE         (1 << 4)
 #define CHAN_STATUS_CONFIG_VALID       (1 << 5)
 #define CHAN_STATUS_CONFIG_LOCKED      (1 << 6)
 #define CHAN_STATUS_ERROR_INDICATOR    (1 << 7)
 
-/* CHANNEL_STATUS health values (Table 65; 4-14 are reserved) */
+/* CHANNEL_STATUS health values (4-14 are reserved) */
 #define CHAN_HEALTH_UNKNOWN            0
 #define CHAN_HEALTH_READY              1
 #define CHAN_HEALTH_DISABLED           2
 #define CHAN_HEALTH_NOT_READY          3
 #define CHAN_HEALTH_ERROR              15
 
-/* CHANNEL_CONTROL bits (section 9.2) */
+/* CHANNEL_CONTROL bits */
 #define CHAN_CONTROL_ENABLE            (1 << 0)
 #define CHAN_CONTROL_RESET             (1 << 1)
 #define CHAN_CONTROL_APPLY_CONFIG      (1 << 2)
 #define CHAN_CONTROL_MANUF_LOCK_REQ    (1 << 3)
 #define CHAN_CONTROL_CLEAR_ERROR       (1 << 4)
 
-/* CONFIG_STATUS bits (Table 64) */
+/* CONFIG_STATUS bits */
 #define CH0_CONFIG_STATUS_MANUF_LOCK_SUPPORTED (1 << 0)
 #define CH0_CONFIG_STATUS_MANUF_LOCKED         (1 << 1)
 #define CH0_CONFIG_STATUS_MANUF_LOCK_REQ       (1 << 2)
@@ -230,7 +232,7 @@ static inline bool obmf_icp_uses_mmio_subhdr(uint8_t channel_type)
 #define CH0_CONFIG_STATUS_RUNTIME_APPLIED      (1 << 4)
 
 /**
- * @brief Channel 0 base registers (v1.0.0 RC1 spec section 4.13)
+ * @brief Channel 0 base registers
  */
 typedef struct __attribute__((packed)) {
 	uint8_t version_minor_bcd;  /* 0x00: Minor version (BCD) */
@@ -248,7 +250,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_MAX_CHANNELS 19
 
 /**
- * @brief Channel Configuration Space Common Header (v1.0.0 RC1 spec section 4.13)
+ * @brief Channel Configuration Space Common Header
  */
 typedef struct __attribute__((packed)) {
 	uint8_t channel_type;            /* 0x00: Channel type */
@@ -267,7 +269,7 @@ typedef struct __attribute__((packed)) {
 } obmf_channel_config_header_t;
 
 /**
- * @brief MMIO Channel Configuration Data (OBMF-ICP 1.0.0 Table 75)
+ * @brief MMIO Channel Configuration Data
  */
 typedef struct __attribute__((packed)) {
 	uint16_t max_mmio_read_size;    /* 0x00: Max read transfer size (bytes) */
@@ -287,7 +289,7 @@ typedef struct __attribute__((packed)) {
 /* Helper - old discovery struct definition removed; new one below includes all channels */
 
 /* =====================================================================
- * MMIO Channel Structures (unchanged from previous version)
+ * MMIO Channel Structures
  * ===================================================================== */
 
 /* Channel 1: MMIO Channel Definitions */
@@ -496,7 +498,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_TPM_SPACE_SIZE 64
 
 /* =====================================================================
- * Interface-Optimized Channel Definitions (v0.9 spec section 9.1.12-9.1.17)
+ * Interface-Optimized Channel Definitions
  * ===================================================================== */
 
 /* --- Channel Numbers for interface-optimized channels --- */
@@ -559,7 +561,7 @@ typedef struct __attribute__((packed)) {
 /* SGPIO channels are independent logical chips (each channel index is 0~127). */
 
 /* =====================================================================
- * GPIO Channel (v0.98 spec section 9.1.11)
+ * GPIO Channel
  * ===================================================================== */
 
 /* GPIO Channel Commands */
@@ -570,7 +572,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_GPIO_CMD_INT_NOTIFY         4
 #define OBMF_GPIO_CMD_INT_NOTIFY_DGRAM   5
 
-/* GPIO Data values (bits [15:12] of each GPIO entry), spec Table 18/19 */
+/* GPIO Data values (bits [15:12] of each GPIO entry) */
 #define OBMF_GPIO_VALUE_LOW     0
 #define OBMF_GPIO_VALUE_HIGH    1
 
@@ -590,7 +592,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_GPIO_STATUS_INT_NOT_SUPPORTED     0x41
 #define OBMF_GPIO_STATUS_INVALID_OPERATION     0x42
 
-/* GPIO_STATUS bits (CHANNEL_SPECIFIC_STATUS of a GPIO channel, Table 67) */
+/* GPIO_STATUS bits (CHANNEL_SPECIFIC_STATUS of a GPIO channel) */
 #define OBMF_GPIO_STS_INDEX_ERROR        (1 << 0)
 #define OBMF_GPIO_STS_INTERRUPT_PENDING  (1 << 1)
 
@@ -604,7 +606,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_GPIO_ENTRY_SET(e, idx, data) \
 	((e)->raw = ((idx) & 0x0FFF) | (((data) & 0x0F) << 12))
 
-/* GPIO Channel Request (spec section 9.1.11.1) */
+/* GPIO Channel Request */
 typedef struct __attribute__((packed)) {
 	uint8_t command;           /* Byte 0: Command */
 	/* Followed by array of obmf_gpio_entry_t */
@@ -612,7 +614,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_GPIO_REQ_HDR_SIZE  sizeof(obmf_gpio_request_t)
 
-/* GPIO Channel Response (spec section 9.1.11.2) */
+/* GPIO Channel Response */
 typedef struct __attribute__((packed)) {
 	uint8_t command;           /* Byte 0: Command (echoed) */
 	/* For Get Values / Get Interrupt Config: GPIO entry array follows */
@@ -620,7 +622,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_GPIO_RSP_HDR_SIZE  sizeof(obmf_gpio_response_t)
 
-/* GPIO Channel Configuration Data (v0.98 spec section 9.2.1) */
+/* GPIO Channel Configuration Data */
 
 /* GPIO Direction values */
 #define OBMF_GPIO_DIR_OUTPUT    0x00
@@ -644,7 +646,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_GPIO_BIAS_PULL_UP    0x01
 #define OBMF_GPIO_BIAS_PULL_DOWN  0x02
 
-/* GPIO Configuration Entry (50 bytes / 0x32 per entry, spec section 9.2.1) */
+/* GPIO Configuration Entry (50 bytes / 0x32 per entry*/
 typedef struct __attribute__((packed)) {
 	uint16_t gpio_index;            /* 0x00: Programmable GPIO index (0-4095) */
 	char gpio_name[32];             /* 0x02: UTF-8/ASCII NUL-padded name */
@@ -675,7 +677,7 @@ typedef struct __attribute__((packed)) {
 } obmf_gpio_channel_config_t;
 
 /* =====================================================================
- * Serial Channel (v0.9 spec section 9.1.12)
+ * Serial Channel
  * ===================================================================== */
 
 /* Serial Channel-specific Status Codes */
@@ -687,7 +689,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_SERIAL_OP_TX_OVERRUN        (1 << 2)
 #define OBMF_SERIAL_OP_CARRIER_DOWN      (1 << 3)
 
-/* Serial Channel Request (spec section 9.1.12.1) */
+/* Serial Channel Request */
 typedef struct __attribute__((packed)) {
 	uint8_t operation_event;   /* Byte 0: Operation/Event flags */
 	uint16_t char_count;       /* Bytes 1-2: Number of characters */
@@ -702,7 +704,7 @@ typedef struct __attribute__((packed)) {
  */
 #define OBMF_SERIAL_MAX_CHARS  (256 - OBMF_SERIAL_REQ_HDR_SIZE)
 
-/* Serial Channel Response (spec section 9.1.12.2) */
+/* Serial Channel Response */
 typedef struct __attribute__((packed)) {
 	uint8_t ack_nack;          /* Byte 0: [0]=ACK(0)/NACK(1), [7:1]=Reserved */
 	uint16_t accepted_count;   /* Bytes 1-2: Number of characters accepted */
@@ -710,7 +712,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_SERIAL_RSP_SIZE  sizeof(obmf_serial_response_t)
 
-/* Serial Channel Configuration Data (v0.9 spec section 9.2.1) */
+/* Serial Channel Configuration Data */
 typedef struct __attribute__((packed)) {
 	uint32_t uart_speed_hz;    /* 0x00: Baud rate in Hz */
 	uint8_t uart_data_bits;    /* 0x04: Number of data bits */
@@ -738,13 +740,13 @@ typedef struct __attribute__((packed)) {
 } obmf_serial_channel_config_t;
 
 /* =====================================================================
- * IPMI Channel (v0.9 spec section 9.1.16)
+ * IPMI Channel
  * ===================================================================== */
 
 /* IPMI Channel Commands */
 #define OBMF_IPMI_CMD_SEND_MESSAGE  0x00
 
-/* IPMI Channel Request (spec section 9.1.16.1) */
+/* IPMI Channel Request */
 typedef struct __attribute__((packed)) {
 	uint8_t command;           /* Byte 0: Command (0=Send IPMI Message) */
 	uint8_t netfn_lun;         /* Byte 1: NetFn/LUN per IPMI spec */
@@ -753,7 +755,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_IPMI_REQ_HDR_SIZE  sizeof(obmf_ipmi_request_t)
 
-/* IPMI Channel Response (spec section 9.1.16.2) */
+/* IPMI Channel Response */
 typedef struct __attribute__((packed)) {
 	uint8_t command;           /* Byte 0: Command */
 	uint8_t netfn_lun;         /* Byte 1: NetFn/LUN */
@@ -769,7 +771,7 @@ typedef struct __attribute__((packed)) {
 } obmf_ipmi_channel_config_t;
 
 /* =====================================================================
- * SPI Controller Channel (v0.9 spec section 9.1.17)
+ * SPI Controller Channel
  * ===================================================================== */
 
 /* SPI Commands [3:0] */
@@ -792,7 +794,7 @@ typedef struct __attribute__((packed)) {
 	 (((deassert) ? 1 : 0) << 4) | \
 	 ((spi_cmd) & 0x0F))
 
-/* SPI Controller Channel Request (spec section 9.1.17.1) */
+/* SPI Controller Channel Request */
 typedef struct __attribute__((packed)) {
 	uint8_t command;           /* Byte 0: [7:6]=CS, [5:4]=CS ctrl, [3:0]=cmd */
 	uint16_t write_data_size;  /* Bytes 1-2: Size of write data */
@@ -802,7 +804,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_SPI_REQ_HDR_SIZE  sizeof(obmf_spi_request_t)
 
-/* SPI Controller Channel Response (spec section 4.10.2, no status in payload) */
+/* SPI Controller Channel Response (no status in payload) */
 typedef struct __attribute__((packed)) {
 	uint8_t command;           /* Byte 0: [7:4]=Reserved, [3:0]=SPI cmd */
 	uint16_t read_data_size;   /* Bytes 1-2: Size of read data */
@@ -811,7 +813,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_SPI_RSP_HDR_SIZE  sizeof(obmf_spi_response_t)
 
-/* SPI Supported Config Flags (section 9.2.1 - SPI Controller Channel) */
+/* SPI Supported Config Flags (SPI Controller Channel) */
 #define OBMF_SPI_FLAG_CPHA           (1 << 0)
 #define OBMF_SPI_FLAG_CPOL           (1 << 1)
 #define OBMF_SPI_FLAG_CS_HIGH        (1 << 2)
@@ -842,7 +844,7 @@ typedef struct __attribute__((packed)) {
 } obmf_spi_channel_config_t;
 
 /* =====================================================================
- * Memory Device Channel (v1.0.0 RC1 spec section 4.12)
+ * Memory Device Channel
  *
  * Consumer role (ch4 / OBMF_ICP_MEM_DEV_CHANNEL): we send byte-addressable
  * read/write/erase requests to the BMC's exposed storage device (eSPI
@@ -856,7 +858,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_MEM_DEV_GET_CMD(b)  ((b) & 0x03)
 
-/* Memory Device Channel-specific Status Codes (spec section 4.12) */
+/* Memory Device Channel-specific Status Codes */
 #define OBMF_MEM_DEV_STATUS_ACCESS_DENIED       0x40
 #define OBMF_MEM_DEV_STATUS_SIZE_UNSUPPORTED    0x41
 #define OBMF_MEM_DEV_STATUS_ALIGNMENT           0x42
@@ -873,7 +875,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_MEM_DEV_CAP_WRITEABLE  (1 << 0)
 #define OBMF_MEM_DEV_CAP_NO_ERASE   (1 << 1)
 
-/* Memory Device Channel Request (spec section 4.12.1) */
+/* Memory Device Channel Request */
 typedef struct __attribute__((packed)) {
 	uint8_t command;      /* Byte 0: [1:0]=command, [7:2]=Reserved */
 	uint32_t address;     /* Bytes 1-4: 32-bit byte offset (LE) */
@@ -884,12 +886,12 @@ typedef struct __attribute__((packed)) {
 #define OBMF_MEM_DEV_REQ_HDR_SIZE  sizeof(obmf_mem_dev_request_t)
 
 /*
- * Memory Device Channel Response (OBMF-ICP 1.0.0 Table 62): the Status is
+ * Memory Device Channel Response: the Status is
  * in the common header and the payload is only the read data, present for
  * a successful Memory Read.
  */
 
-/* Memory Device Channel Configuration Data (spec "MEM_DEV_CFG") */
+/* Memory Device Channel Configuration Data (MEM_DEV_CFG) */
 typedef struct __attribute__((packed)) {
 	uint32_t capabilities;  /* 0x00: [0]=WRITEABLE, [1]=NO_ERASE */
 	uint32_t device_size;   /* 0x04: Total addressable size in bytes */
@@ -906,7 +908,7 @@ typedef struct __attribute__((packed)) {
 } obmf_mem_dev_channel_config_t;
 
 /* =====================================================================
- * I/O Port Channel (v0.9.2 spec section 4.31)
+ * I/O Port Channel
  * ===================================================================== */
 
 /* I/O Range Service Types */
@@ -933,7 +935,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_IO_MAX_RANGES  4
 
 /**
- * @brief I/O Channel Configuration Data header (spec IO Channel Config Data)
+ * @brief I/O Channel Configuration Data header
  *
  * TRANSACTION_TYPES_SUPPORTED: 16-bit bitmap, bit N = transaction type N supported.
  * IO_RANGE_COUNT: number of IO_RANGE_CFG entries that follow.
@@ -944,7 +946,7 @@ typedef struct __attribute__((packed)) {
 } obmf_io_config_hdr_t;
 
 /**
- * @brief I/O Range Configuration Entry (10 bytes per spec)
+ * @brief I/O Range Configuration Entry (10 bytes)
  */
 typedef struct __attribute__((packed)) {
 	uint8_t  range_flags;   /* 0x00: [0]=RANGE_ENABLE */
@@ -970,7 +972,7 @@ typedef struct __attribute__((packed)) {
 } obmf_io_channel_config_t;
 
 /* =====================================================================
- * I2C Controller Channel (v1.0.0 RC1 spec section 4.6)
+ * I2C Controller Channel
  *
  * Producer side (this device): the OBMF Consumer (host/BMC) sends I2C
  * read/write/SMBus requests, we drive the physical I2C bus (hal_i2c) and
@@ -994,13 +996,13 @@ typedef struct __attribute__((packed)) {
 #define OBMF_I2C_CMD_BUILD(cmd, no_stop) \
 	(((cmd) & 0x7F) | (((no_stop) ? 1 : 0) << 7))
 
-/* I2C Controller Channel-specific Status Codes (spec section 4.18) */
+/* I2C Controller Channel-specific Status Codes */
 #define OBMF_I2C_STATUS_TIMEOUT          0x40
 #define OBMF_I2C_STATUS_ARBITRATION_LOST 0x41
 #define OBMF_I2C_STATUS_BUS_BUSY         0x42
 #define OBMF_I2C_STATUS_NACK             0x43
 
-/* I2C Controller Channel Request (spec section 4.6.1) */
+/* I2C Controller Channel Request */
 typedef struct __attribute__((packed)) {
 	uint8_t command;       /* Byte 0: [6:0]=command, [7]=Send STOP */
 	uint8_t address;       /* Byte 1: I2C/SMBus target address */
@@ -1010,7 +1012,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_I2C_REQ_HDR_SIZE  sizeof(obmf_i2c_request_t)
 
-/* I2C Controller Channel Response (spec section 4.6.2) */
+/* I2C Controller Channel Response */
 typedef struct __attribute__((packed)) {
 	uint8_t command;       /* Byte 0: [6:0]=command, [7]=Reserved=0 */
 	uint16_t read_length;  /* Bytes 1-2: Size of read data */
@@ -1031,7 +1033,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_I2C_OPT_AUTO_BUS_RECOVERY   (1 << 1)
 #define OBMF_I2C_OPT_BUS_OVERRIDE        (1 << 2)
 
-/* I2C Controller Channel Configuration Data (spec "Channel Configuration Data") */
+/* I2C Controller Channel Configuration Data */
 typedef struct __attribute__((packed)) {
 	uint8_t controller_speed;   /* 0x00: I2C_CONTROLLER_SPEED enum */
 	uint8_t controller_options; /* 0x01: I2C_CONTROLLER_OPTIONS bits */
@@ -1044,21 +1046,21 @@ typedef struct __attribute__((packed)) {
 } obmf_i2c_channel_config_t;
 
 /* =====================================================================
- * I2C Target Channel (v1.0.0 RC1 spec section 4.7)
+ * I2C Target Channel
  *
  * Consumer side (this device): when this device is addressed as an I2C
  * target (e.g. SSIF) we forward the received write to the OBMF Producer
  * (host/BMC) and wait for its acknowledging response.  Read is not
- * supported in this version of the spec.
+ * supported.
  * ===================================================================== */
 
 /* I2C Target Channel Commands (Command byte [6:0]) */
 #define OBMF_I2C_TARGET_CMD_WRITE  1
 
-/* I2C Target Channel-specific Status Codes (spec section 4.21) */
+/* I2C Target Channel-specific Status Codes */
 #define OBMF_I2C_TARGET_STATUS_TRANSACTION  0x40
 
-/* I2C Target Channel Request (spec section 4.22) */
+/* I2C Target Channel Request */
 typedef struct __attribute__((packed)) {
 	uint8_t command;       /* Byte 0: [6:0]=command (1=I2C Write), [7]=Rsvd */
 	uint8_t address;       /* Byte 1: I2C/SMBus target address */
@@ -1068,7 +1070,7 @@ typedef struct __attribute__((packed)) {
 
 #define OBMF_I2C_TARGET_REQ_HDR_SIZE  sizeof(obmf_i2c_target_request_t)
 
-/* I2C Target Channel Response (spec section 4.23) */
+/* I2C Target Channel Response */
 typedef struct __attribute__((packed)) {
 	uint8_t command;       /* Byte 0: [6:0]=command, [7]=Reserved */
 } obmf_i2c_target_response_t;
@@ -1084,7 +1086,7 @@ typedef struct __attribute__((packed)) {
  */
 #define OBMF_I2C_TARGET_BUFFER_SIZE  255
 
-/* I2C Target Channel Configuration Data (OBMF-ICP 1.0.0 Table 80) */
+/* I2C Target Channel Configuration Data */
 typedef struct __attribute__((packed)) {
 	uint8_t target_speed;       /* 0x00: I2C_TARGET_SPEED enum */
 	uint8_t target_buffer_size; /* 0x01: I2C_TARGET_BUFFER_SIZE */
@@ -1099,7 +1101,7 @@ typedef struct __attribute__((packed)) {
 } obmf_i2c_target_channel_config_t;
 
 /* =====================================================================
- * I3C Controller Channel (v1.0.0 RC1 spec section 4.8)
+ * I3C Controller Channel
  * ===================================================================== */
 
 /* I3C Controller Channel Commands (Consumer-initiated) */
@@ -1250,11 +1252,11 @@ typedef struct __attribute__((packed)) {
  * @brief Stats counter entry (3 bytes).
  */
 typedef struct __attribute__((packed)) {
-	uint8_t  counter_type;  /* Counter type (see spec section 4.8.2) */
+	uint8_t  counter_type;  /* Counter type */
 	uint16_t counter_value; /* 16-bit unsigned counter value */
 } obmf_i3c_stats_entry_t;
 
-/* IBI_TARGET_CONFIG_ARRAY entry (OBMF-ICP 1.0.0 Table 82, 6 bytes) */
+/* IBI_TARGET_CONFIG_ARRAY entry (6 bytes) */
 typedef struct __attribute__((packed)) {
 	uint8_t  dynamic_addr;          /* 0x00: Target dynamic address (rw) */
 	uint8_t  control_flags;         /* 0x01: [0] AUTO_PENDING_READ_ENABLE */
@@ -1266,7 +1268,7 @@ typedef struct __attribute__((packed)) {
 #define OBMF_I3C_MAX_IBI_TARGETS  8
 
 /**
- * @brief I3C Controller Channel Configuration Data (OBMF-ICP 1.0.0 Table 81).
+ * @brief I3C Controller Channel Configuration Data.
  *
  * CONFIG_SIZE covers the IBI_TARGET_COUNT entries in use only.
  */
@@ -1561,7 +1563,7 @@ int obmf_service_init(const struct obmf_plat_config *cfg);
 /** @brief True if the platform configured @p channel (Channel 0 is always). */
 bool obmf_channel_is_present(uint8_t channel);
 void obmf_message_handler(uint8_t *msg, uint32_t len);
-int obmf_get_response(uint8_t *req_buf, uint32_t req_len,
+int obmf_get_response(uint8_t *msg, uint32_t len,
 		      uint8_t *rsp_buf, uint32_t *rsp_len);
 int obmf_send_request(uint8_t channel, uint8_t *req_buf, uint32_t req_len);
 
@@ -1592,7 +1594,7 @@ void obmf_register_serial_rsp_cb(uint8_t channel, obmf_serial_rsp_cb_t cb,
  * @brief Refill callback for obmf_serial_send().
  *
  * Called after a partial-NACK to append additional bytes to the retry packet
- * (spec §partial-accept: "additional bytes may be appended").
+ * (additional bytes may be appended).
  *
  * @param buf   Buffer to write additional bytes into.
  * @param space Maximum bytes that may be written.
@@ -1603,13 +1605,13 @@ typedef uint16_t (*obmf_serial_refill_cb_t)(uint8_t *buf, uint16_t space,
 					    void *ctx);
 
 /**
- * @brief Send serial data with partial-accept retry (spec §partial-accept).
+ * @brief Send serial data with partial-accept retry.
  *
  * Blocks until the data is fully acknowledged, a transport error occurs, or
  * OBMF_REQUEST_MAX_RETRY+1 attempts are exhausted.  On each partial-NACK the
  * unaccepted tail is retried from the first unaccepted byte; if @p refill is
  * non-NULL it appends queued bytes to the retry packet (saves an extra
- * round-trip per the spec "additional bytes may be appended" allowance).
+ * round-trip).
  *
  * @param channel OBMF_ICP_SERIAL_CHANNEL_0 or OBMF_ICP_SERIAL_CHANNEL_1.
  * @param data   Initial payload.
