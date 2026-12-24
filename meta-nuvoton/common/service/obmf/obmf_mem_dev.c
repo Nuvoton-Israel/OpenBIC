@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * OBMF Memory Device Channel (v1.0.0 RC1 spec section 4.12).
+ * OBMF Memory Device Channel (v1.0.0).
  *  - Consumer role (ch4 / OBMF_ICP_MEM_DEV_CHANNEL): we send byte-addressable
  *    read/write/erase requests to the BMC's exposed storage device (eSPI
  *    flash access path). Includes an LRU flash page cache for improved
