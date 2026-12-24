@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * OBMF I/O Port Channel (Channel 9, v0.9.2 spec section 4.31)
+ * OBMF I/O Port Channel (Channel 9)
  *
  * Producer side: handles port I/O read/write requests sent by the
  * OBMF-ICP Consumer (host/CPU).  The primary use case is capturing
@@ -94,7 +94,7 @@ void handle_io_request(obmf_icp_header_t *req_hdr,
 {
 	uint8_t channel = OBMF_ICP_GET_CHANNEL(req_hdr);
 
-	/* Parse the 1-byte I/O channel header (Table 52) */
+	/* Parse the 1-byte I/O channel header */
 	obmf_icp_io_sub_header_t *req_sub =
 		(obmf_icp_io_sub_header_t *)((uint8_t *)req_hdr + OBMF_HEADER_SIZE);
 
@@ -273,7 +273,7 @@ void handle_io_response(obmf_icp_header_t *rsp_hdr,
 	}
 
 	/*
-	 * For read responses the payload is the data only (Table 56).
+	 * For read responses the payload is the data only.
 	 * Currently no Consumer-initiated I/O reads are used for POST codes,
 	 * but the hook is present for future use.
 	 */

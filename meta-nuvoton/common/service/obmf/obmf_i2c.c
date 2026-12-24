@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0
  *
- * OBMF I2C Channels (v1.0.0 RC1 spec sections 4.6 and 4.7):
+ * OBMF I2C Channels (v1.0.0):
  *   - I2C Controller (Producer): the host (OBMF Consumer) sends I2C/SMBus
  *     requests; we drive the physical I2C bus via hal_i2c and respond.
  *   - I2C Target (Consumer): when addressed as an I2C target (e.g. SSIF),
@@ -104,7 +104,7 @@ static void build_i2c_response(uint8_t channel, uint8_t status,
 
 	obmf_i2c_response_t *rsp =
 		(obmf_i2c_response_t *)(rsp_buf + OBMF_HEADER_SIZE);
-	/* Per v1.0.0 RC1 spec section 4.6.2: byte 0[7] is Reserved=0 */
+	/* byte 0[7] is Reserved=0 */
 	rsp->command = command & 0x7F;
 	rsp->read_length = read_len;
 	rsp->reserved = 0;
