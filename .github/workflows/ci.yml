@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [npcm-v2.6]
+  push:
+    branches: [npcm-v2.6]
+  workflow_call:
+
+env:
+  ZEPHYR_SDK_VERSION: 0.12.4
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [smc-npcm400, smc-npcm400-obmf]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: openbic
+
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build gperf ccache dfu-util device-tree-compiler \
+            gcc-multilib g++-multilib libsdl2-dev cmake wget xz-utils file libmagic1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Create west workspace
+        run: |
+          pip install -U west
+          west init -l openbic
+          west update
+          pip install -r zephyr_nuvoton/scripts/requirements-base.txt pyelftools setuptools
+
+      - name: Cache Zephyr SDK
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}
+          key: zephyr-sdk-${{ env.ZEPHYR_SDK_VERSION }}
+
+      - name: Install Zephyr SDK
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          cd ~
+          base=https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v${ZEPHYR_SDK_VERSION}
+          installer=zephyr-sdk-${ZEPHYR_SDK_VERSION}-x86_64-linux-setup.run
+          wget -q "$base/$installer"
+          chmod +x "$installer"
+          ./"$installer" --quiet -- -d "$HOME/zephyr-sdk-${ZEPHYR_SDK_VERSION}"
+
+      - name: Build
+        run: |
+          export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
+          export ZEPHYR_SDK_INSTALL_DIR=$HOME/zephyr-sdk-${ZEPHYR_SDK_VERSION}
+          west -z zephyr_nuvoton build -p always \
+            -d build/${{ matrix.platform }} \
+            -b npcm400f_evb \
+            openbic/meta-nuvoton/${{ matrix.platform }}
+
+      - name: Collect firmware
+        run: |
+          dir=build/${{ matrix.platform }}/zephyr
+          name=openbic-${{ matrix.platform }}
+          mkdir -p out
+          src=$(find "$dir" -maxdepth 1 -name "*_signed.bin" | head -n1)
+          test -n "$src"
+          prefix=$(basename "$src" _signed.bin)
+          cp "$src" "out/$name.bin"
+          cp "$dir/$prefix.elf" "out/$name.elf"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.platform }}
+          path: out/*
