@@ -58,6 +58,13 @@ jobs:
           chmod +x "$installer"
           ./"$installer" --quiet -- -d "$HOME/zephyr-sdk-${ZEPHYR_SDK_VERSION}"
 
+      - name: Configure git identity
+        run: |
+          # apply_zephyr_patches.cmake applies the fix patches with git am,
+          # which needs a committer identity.
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
       - name: Build
         run: |
           export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
